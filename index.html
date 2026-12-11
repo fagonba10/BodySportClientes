@@ -204,18 +204,18 @@ function pinta(){
   const ICON = {
     clientes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     premios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
+    ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     promos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>'
   };
   const pestana = (id, txt) => `<button class="tab ${vista===id || (id==='clientes' && (vista==='ficha'||vista==='form')) ? 'on':''}" onclick="ir('${id}')">${ICON[id]}${txt}</button>`;
   $('app').innerHTML = `
     <header>
       <div class="top"><div class="marca">BODY <span>SPORT</span></div>
-        <div style="display:flex;gap:8px"><button class="btn peq sec" onclick="recargar()" title="Actualizar">↻</button>
-        <button class="btn peq sec" onclick="if(confirm('¿Cerrar sesión en este dispositivo?'))salir()" title="Salir">⏻</button></div></div>
+        <button class="btn peq sec" onclick="recargar()" title="Actualizar">↻</button></div>
     </header>
     <div class="wrap" id="vista"></div>
-    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('premios','Premios')}${pestana('promos','Promociones')}</nav>`;
-  ({clientes: vClientes, ficha: vFicha, form: vForm, premios: vPremios, promos: vPromos})[vista]();
+    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('premios','Premios')}${pestana('promos','Promociones')}${pestana('ajustes','Ajustes')}</nav>`;
+  ({clientes: vClientes, ficha: vFicha, form: vForm, premios: vPremios, promos: vPromos, ajustes: vAjustes})[vista]();
 }
 async function recargar(){ D = await call('iniciar'); if (vista==='ficha') comprasActual = await call('verCompras', actual); pinta(); toast('Datos actualizados'); }
 
@@ -448,6 +448,43 @@ async function enviarMail(){
   D.cuota = r.cuota; vPromos();
   modal(`<div style="font-size:42px">📬</div><div class="grande" style="font-size:22px">${r.enviados} correo(s) enviados</div>
          <button class="btn full" onclick="cerrarModal()">Vale</button>`);
+}
+
+/* ---------- AJUSTES ---------- */
+function vAjustes(){
+  const c = D.config;
+  $('vista').innerHTML = `
+    <div class="card">
+      <h2 style="margin-top:0">Ajustes de la tarjeta</h2>
+      <label>Nombre del negocio</label><input id="a_neg" value="${esc(c.negocio)}">
+      <div class="ayuda">Sale en los mensajes de WhatsApp y en los correos.</div>
+      <label>Compra mínima para poner sello (€)</label><input id="a_min" type="text" inputmode="decimal" value="${esc(String(c.minima).replace('.',','))}">
+      <div class="ayuda">Se pone sello cuando la compra supera este importe.</div>
+      <label>Aviso de "hace tiempo que no viene" (días)</label><input id="a_dias" type="number" inputmode="numeric" min="1" value="${esc(c.diasInactivo)}">
+      <label>Texto de la tarjeta del cliente</label><textarea id="a_nota" rows="4">${esc(c.nota)}</textarea>
+      <div class="ayuda">Las condiciones que ve el cliente al final de su tarjeta. Si cambias la compra mínima, cámbiala aquí también.</div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Cambiar PIN</h2>
+      <div class="ayuda">Déjalo en blanco para mantener el actual. Entre 4 y 8 números.</div>
+      <label>PIN nuevo</label><input id="a_pin1" type="password" inputmode="numeric" autocomplete="new-password">
+      <label>Repite el PIN nuevo</label><input id="a_pin2" type="password" inputmode="numeric" autocomplete="new-password">
+      <div class="ayuda">Al cambiarlo, los demás móviles y tablets tendrán que entrar con el PIN nuevo.</div>
+    </div>
+    <button class="btn full" onclick="guardaAjustes()">Guardar ajustes</button>
+    <div class="card" style="margin-top:16px">
+      <a class="btn sec full" style="display:block;text-align:center;text-decoration:none" href="${esc(D.hoja||'#')}" target="_blank">📊 Abrir la hoja de Google</a>
+      <button class="btn sec full" style="margin-top:8px" onclick="if(confirm('¿Cerrar sesión en este dispositivo?'))salir()">Cerrar sesión en este dispositivo</button>
+    </div>`;
+}
+async function guardaAjustes(){
+  const p1 = $('a_pin1').value.trim(), p2 = $('a_pin2').value.trim();
+  if (p1 !== p2){ toast('Los dos PIN no coinciden'); return; }
+  if (p1 && !/^\d{4,8}$/.test(p1)){ toast('El PIN debe tener entre 4 y 8 números'); return; }
+  const a = { negocio: $('a_neg').value, minima: $('a_min').value, diasInactivo: $('a_dias').value, nota: $('a_nota').value, nuevoPin: p1 };
+  D = await call('guardarAjustes', a);
+  if (p1){ PIN = p1; try{ if (localStorage.getItem('bs_pin')) localStorage.setItem('bs_pin', PIN); }catch(e){} }
+  vAjustes(); toast(p1 ? 'Ajustes y PIN guardados' : 'Ajustes guardados');
 }
 
 $('modal').addEventListener('click', e => { if (e.target.id==='modal') cerrarModal(); });
