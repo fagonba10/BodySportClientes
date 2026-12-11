@@ -367,7 +367,9 @@ function vForm(){
       <label class="chk"><input id="f_ok" type="checkbox" ${b.consentimiento?'checked':''}>
         <span>El cliente acepta recibir ofertas y promociones de ${esc(D.config.negocio)} por WhatsApp y correo electrónico, y el tratamiento de sus datos para este fin. Puede darse de baja cuando quiera.</span></label>
       <button class="btn full" style="margin-top:18px" onclick="guardar()">Guardar</button>
-    </div>`;
+    </div>
+    ${b.id ? `<button class="btn sec full" style="color:var(--rojo);border-color:#f3c4c4;margin-top:6px" onclick="borrarCliente()">🗑 Borrar cliente</button>
+      <div class="ayuda" style="text-align:center">Se borran su ficha, sus compras y sus sellos, y su enlace deja de funcionar. No se puede deshacer.</div>` : ''}`;
   if (!b.id) $('f_tel').focus();
 }
 async function guardar(){
@@ -375,6 +377,14 @@ async function guardar(){
               nacimiento: $('f_nac').value, notas: $('f_not').value, consentimiento: $('f_ok').checked };
   const r = await call('guardarCliente', d);
   D = r.paquete; toast('Cliente guardado'); abrir(r.id);
+}
+
+async function borrarCliente(){
+  const c = cliente(borrador.id);
+  if (!c) return;
+  if (!confirm(`¿Borrar a ${c.nombre}?\n\nSe borrarán su ficha, sus ${c.compras} compra(s) y sus ${c.sellos} sello(s). No se puede deshacer.`)) return;
+  D = await call('borrarCliente', c.id);
+  toast('Cliente borrado'); ir('clientes');
 }
 
 /* ---------- PREMIOS ---------- */
