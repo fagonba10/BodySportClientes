@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi tarjeta · Body Sport</title>
+<meta name="theme-color" content="#3d3d3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi tarjeta">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<style>
+  :root{--nar:#F26A1B;--nar2:#ff8a3d;--nar-claro:#fff1e8;--gris:#3d3d3d;--gris2:#7a7a7a;--gris3:#e2e2e2;--fondo:#f3f3f3;--ok:#2e9d5b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fondo);color:var(--gris)}
+  .cab{background:var(--gris);color:#fff;padding:calc(26px + env(safe-area-inset-top)) 20px 70px;text-align:center}
+  .cargando{background:#fff;border-radius:18px;padding:30px;text-align:center;color:var(--gris2)}
+  .marca{font-weight:800;letter-spacing:3px;font-size:20px}.marca span{color:var(--nar)}
+  .tit{font-size:12px;letter-spacing:2px;opacity:.75;margin-top:4px}
+  .wrap{max-width:480px;margin:-52px auto 0;padding:0 16px 40px}
+  .hola{background:#fff;border-radius:18px;padding:20px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+  .hola h1{margin:0;font-size:22px}
+  .hola p{margin:4px 0 0;color:var(--gris2);font-size:14px}
+  .sig{background:linear-gradient(135deg,var(--nar),var(--nar2));color:#fff;border-radius:18px;padding:20px;margin-top:14px;box-shadow:0 6px 18px rgba(242,106,27,.35)}
+  .sig small{font-size:13px;opacity:.95}
+  .sig .p{font-size:28px;font-weight:800;margin-top:4px;line-height:1.15}
+  .sellos{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+  .s{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+  .s.on{background:#fff;color:var(--nar)}
+  h2{font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--gris2);margin:26px 4px 10px}
+  .lista{background:#fff;border-radius:18px;padding:6px 16px}
+  .it{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #f0f0f0}
+  .it:last-child{border:0}
+  .n{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none;background:var(--fondo);color:var(--gris2)}
+  .it.hecho .n{background:#e2f5ea;color:var(--ok)}
+  .it.hecho .t{text-decoration:line-through;color:var(--gris2)}
+  .it.ahora{background:var(--nar-claro);margin:0 -16px;padding:13px 16px;border-radius:12px;border:0}
+  .it.ahora .n{background:var(--nar);color:#fff}
+  .it.ahora .t{font-weight:800;color:var(--nar)}
+  .t{flex:1;font-size:16px}
+  .f{font-size:12px;color:var(--gris2);text-align:right}
+  .nota{font-size:12px;color:var(--gris2);text-align:center;margin:22px 10px 0;line-height:1.5}
+  .error{background:#fff;border-radius:18px;padding:30px 20px;text-align:center}
+</style>
+</head>
+<body>
+<div class="cab">
+  <div class="marca">BODY <span>SPORT</span></div>
+  <div class="tit">TARJETA DE CLIENTE</div>
+</div>
+<div class="wrap" id="app"><div class="cargando">Cargando tu tarjeta…</div></div>
+
+<script>
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fecha = iso => iso ? new Date(iso).toLocaleDateString('es-ES', {day:'2-digit', month:'short', year:'numeric'}) : '';
+
+(async function(){
+  const app = document.getElementById('app');
+  const token = new URLSearchParams(location.search).get('c') || '';
+  let D;
+  try {
+    const r = await fetch(window.API_URL + '?c=' + encodeURIComponent(token));
+    D = await r.json();
+  } catch (e) {
+    app.innerHTML = '<div class="error"><h2 style="margin-top:0">Sin conexión</h2><p>No hemos podido cargar tu tarjeta. Revisa tu conexión e inténtalo de nuevo.</p></div>';
+    return;
+  }
+  if (!D.ok){
+    app.innerHTML = `<div class="error"><h2 style="margin-top:0">Tarjeta no encontrada</h2>
+      <p>Este enlace no es válido. Pídenos de nuevo tu tarjeta en ${esc(D.negocio || 'tienda')}.</p></div>`;
+    return;
+  }
+  const sig = D.proximos[0];
+  const total = D.conseguidos.length;
+  const circulos = [];
+  for (let i = 1; i <= Math.max(total + 1, 6); i++) circulos.push(`<div class="s ${i<=total?'on':''}">${i<=total?'✓':i}</div>`);
+
+  app.innerHTML = `
+    <div class="hola">
+      <h1>¡Hola, ${esc(D.nombre)}!</h1>
+      <p>Llevas <b>${total}</b> sello${total===1?'':'s'} en tu tarjeta.</p>
+    </div>
+
+    <div class="sig">
+      <small>En tu próxima compra de más de ${D.minima} € te llevas:</small>
+      <div class="p">🎁 ${esc(sig.premio)}</div>
+      <div class="sellos">${circulos.join('')}</div>
+    </div>
+
+    <h2>Tus premios</h2>
+    <div class="lista">
+      ${D.conseguidos.map(k => `
+        <div class="it hecho"><div class="n">✓</div><div class="t">${esc(k.premio)}</div><div class="f">${fecha(k.fecha)}</div></div>`).join('')}
+      ${D.proximos.map((p,i) => `
+        <div class="it ${i===0?'ahora':''}"><div class="n">${p.n}</div><div class="t">${esc(p.premio)}</div>
+        <div class="f">${i===0?'¡El siguiente!':''}</div></div>`).join('')}
+    </div>
+
+    <div class="nota">${esc(D.nota)}</div>`;
+})();
+</script>
+</body>
+</html>

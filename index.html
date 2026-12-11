@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Body Sport · Clientes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3d3d3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Body Sport">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<style>
+  :root{--nar:#F26A1B;--nar2:#ff8a3d;--nar-claro:#fff1e8;--gris:#3d3d3d;--gris2:#6b6b6b;--gris3:#d9d9d9;--fondo:#f3f3f3;--ok:#2e9d5b;--rojo:#d64545}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fondo);color:var(--gris);font-size:16px}
+  button,input,textarea,select{font:inherit}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px calc(150px + env(safe-area-inset-bottom))}
+  header{background:var(--gris);color:#fff;position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+  html,body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+  body{-webkit-user-select:none;user-select:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
+  .top{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
+  .marca{font-weight:800;letter-spacing:2px}.marca span{color:var(--nar)}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;display:flex;border-top:1px solid var(--gris3);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+  .tab{flex:1;background:none;border:0;color:#9a9a9a;padding:8px 4px 7px;cursor:pointer;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tab svg{width:24px;height:24px}
+  .tab.on{color:var(--nar);font-weight:700}
+  .btn{border:0;border-radius:24px;padding:11px 18px;font-weight:700;cursor:pointer;background:var(--nar);color:#fff}
+  .btn.sec{background:#fff;color:var(--gris);border:1.5px solid var(--gris3)}
+  .btn.wa{background:#25D366}
+  .btn.peq{padding:7px 12px;font-size:14px}
+  .btn.full{width:100%}
+  .btn:disabled{opacity:.5}
+  .card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  input,textarea,select{width:100%;padding:11px 12px;border:1.5px solid var(--gris3);border-radius:10px;background:#fff;color:var(--gris)}
+  input:focus,textarea:focus{outline:none;border-color:var(--nar)}
+  label{display:block;font-size:13px;color:var(--gris2);margin:12px 0 5px;font-weight:600}
+  .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--gris);font-weight:400}
+  .chk input{width:auto;margin-top:3px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .chip{border:1.5px solid var(--gris3);background:#fff;border-radius:20px;padding:6px 12px;font-size:14px;cursor:pointer}
+  .chip.on{background:var(--nar);border-color:var(--nar);color:#fff}
+  .fila{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .fila:active{background:var(--nar-claro)}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--nar-claro);color:var(--nar);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+  .crece{flex:1;min-width:0}
+  .nom{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:13px;color:var(--gris2)}
+  .der{text-align:right;font-size:13px;color:var(--gris2);flex:none}
+  .der b{display:block;color:var(--gris);font-size:15px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#fde3e3;color:var(--rojo)}
+  .tag.v{background:#e2f5ea;color:var(--ok)}
+  .tag.n{background:var(--nar-claro);color:var(--nar)}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+  @media(min-width:560px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat{background:var(--fondo);border-radius:10px;padding:10px}
+  .stat b{display:block;font-size:19px}
+  .stat span{font-size:12px;color:var(--gris2)}
+  .premio-sig{background:linear-gradient(135deg,var(--nar),var(--nar2));color:#fff;border-radius:14px;padding:16px;margin-top:12px}
+  .premio-sig small{opacity:.9}
+  .premio-sig div{font-size:22px;font-weight:800;margin-top:2px}
+  .compra{display:flex;gap:10px}
+  .compra input{font-size:22px;font-weight:700;text-align:center}
+  .acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .hist{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee;gap:10px}
+  .hist:last-child{border:0}
+  .volver{background:none;border:0;color:var(--nar);font-weight:700;padding:14px 0 4px;cursor:pointer}
+  h2{margin:16px 0 4px;font-size:20px}
+  .vacio{text-align:center;color:var(--gris2);padding:30px 10px}
+  .premio-ed{display:flex;gap:6px;align-items:center;margin:8px 0}
+  .premio-ed .num{width:28px;height:28px;border-radius:50%;background:var(--nar);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+  .premio-ed button{border:0;background:var(--fondo);border-radius:8px;width:34px;height:40px;cursor:pointer;flex:none}
+  .premio-ed .cnt{font-size:11px;color:var(--gris2);width:46px;text-align:center;flex:none}
+  .fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 4px 12px rgba(242,106,27,.4)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .modal.oculto{display:none}
+  .caja{background:#fff;border-radius:18px;padding:22px;max-width:420px;width:100%;text-align:center}
+  .caja .grande{font-size:28px;font-weight:800;color:var(--nar);margin:8px 0 16px}
+  #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--gris);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:30;max-width:90%}
+  #toast.ver{opacity:1}
+  #cargando{position:fixed;top:0;left:0;height:3px;background:var(--nar);width:0;z-index:40;transition:width .4s}
+  .login{max-width:340px;margin:16vh auto 0;padding-top:env(safe-area-inset-top);text-align:center;padding:0 16px}
+  .login .marca{font-size:28px;color:var(--gris)}
+  .login img{width:84px;height:84px;border-radius:20px;margin-bottom:14px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+  .login input{text-align:center;font-size:24px;letter-spacing:8px;margin:24px 0 12px}
+  .login .chk{align-items:center}
+  .login .chk input{margin:0;width:18px;height:18px;font-size:16px;letter-spacing:0}
+  .hecho{opacity:.45}
+  .ayuda{font-size:13px;color:var(--gris2);margin-top:6px}
+</style>
+</head>
+<body>
+<div id="cargando"></div>
+<div id="app"></div>
+<div id="modal" class="modal oculto"><div class="caja" id="caja"></div></div>
+<div id="toast"></div>
+
+<script>
+let PIN = '';
+let D = null;                 // datos del servidor
+let vista = 'clientes';
+let filtro = 'todos';
+let busqueda = '';
+let actual = null;            // id del cliente abierto
+let comprasActual = [];
+let premiosEd = [];
+let segmento = 'todos';
+let promo = { asunto: '', mensaje: '¡Hola {nombre}! 👋\n\n\n\nTu tarjeta de cliente: {enlace}' };
+let waEnviados = {};
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const euros = n => (Number(n) || 0).toLocaleString('es-ES', {style:'currency', currency:'EUR'});
+const fecha = iso => iso ? new Date(iso).toLocaleDateString('es-ES', {day:'2-digit', month:'short', year:'numeric'}) : '—';
+const inicial = n => String(n || '?').trim().charAt(0).toUpperCase();
+const primerNombre = n => String(n || '').trim().split(/\s+/)[0];
+function telNorm(t){ let d = String(t||'').replace(/\D/g,''); if(d.indexOf('00')===0) d=d.slice(2); if(d.length===9) d='34'+d; return d; }
+function telVer(t){ const d = telNorm(t); return d.indexOf('34')===0 && d.length===11 ? d.slice(2).replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3') : '+'+d; }
+const enlace = c => D.url + '?c=' + c.token;
+const cliente = id => D.clientes.find(c => c.id === id);
+const inactivo = c => c.dias >= D.config.diasInactivo;
+const cumpleMes = c => c.nacimiento && Number(c.nacimiento.slice(5,7)) === new Date().getMonth()+1;
+
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('ver'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('ver'),2600); }
+function modal(html){ $('caja').innerHTML = html; $('modal').classList.remove('oculto'); }
+function cerrarModal(){ $('modal').classList.add('oculto'); }
+
+async function call(fn, ...args){
+  $('cargando').style.width = '70%';
+  try {
+    const resp = await fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ fn, pin: PIN, args }) });
+    const j = await resp.json();
+    if (!j.ok) throw new Error(j.error || 'Error');
+    $('cargando').style.width='100%'; setTimeout(()=>$('cargando').style.width='0',300);
+    return j.r;
+  } catch (e) {
+    $('cargando').style.width='0';
+    const msg = (e instanceof TypeError) ? 'Sin conexión con la hoja. Revisa internet.' : (e.message || 'Error');
+    toast(msg);
+    throw new Error(msg);
+  }
+}
+
+function abrirWA(c, texto){ window.open('https://wa.me/' + telNorm(c.telefono) + '?text=' + encodeURIComponent(texto), '_blank'); }
+function textoTarjeta(c){
+  return `¡Hola ${primerNombre(c.nombre)}! 👋 Esta es tu tarjeta de cliente de ${D.config.negocio}:\n${enlace(c)}\n\nLlevas ${c.sellos} sello(s). Con tu próxima compra de más de ${D.config.minima} € te llevas: ${c.siguiente} 🎁`;
+}
+function textoRecordatorio(c){
+  return `¡Hola ${primerNombre(c.nombre)}! Hace tiempo que no te vemos por ${D.config.negocio} 💪\nRecuerda que con tu próxima compra de más de ${D.config.minima} € te llevas: ${c.siguiente} 🎁\n\nTu tarjeta: ${enlace(c)}\n¡Te esperamos!`;
+}
+function rellena(t, c){
+  return t.replace(/\{nombre\}/g, primerNombre(c.nombre)).replace(/\{enlace\}/g, enlace(c))
+          .replace(/\{sellos\}/g, c.sellos).replace(/\{siguiente\}/g, c.siguiente).replace(/\{negocio\}/g, D.config.negocio);
+}
+async function copiar(t){
+  try { await navigator.clipboard.writeText(t); toast('Enlace copiado'); }
+  catch(e){ window.prompt('Copia el enlace:', t); }
+}
+
+/* ---------- arranque ---------- */
+function pintaLogin(msg){
+  $('app').innerHTML = `
+    <div class="login">
+      <img src="icon-192.png" alt="">
+      <div class="marca">BODY <span>SPORT</span></div>
+      <div class="sub">Tarjeta de cliente · Panel</div>
+      <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autofocus>
+      <label class="chk" style="justify-content:center;margin:0 0 14px"><input id="recordar" type="checkbox" checked><span>Recordar en este dispositivo</span></label>
+      <button class="btn full" onclick="entrar()">Entrar</button>
+      <div class="ayuda" style="color:var(--rojo)">${esc(msg||'')}</div>
+    </div>`;
+  $('pin').addEventListener('keydown', e => { if(e.key==='Enter') entrar(); });
+}
+const BASE = location.href.split('#')[0].split('?')[0];
+async function entrar(){
+  PIN = $('pin').value.trim();
+  const recordar = $('recordar').checked;
+  try {
+    D = await call('iniciar', BASE);
+    try{ recordar ? localStorage.setItem('bs_pin', PIN) : localStorage.removeItem('bs_pin'); }catch(e){}
+    pinta();
+  } catch(e){ pintaLogin(e.message); }
+}
+function salir(){ try{ localStorage.removeItem('bs_pin'); }catch(e){} PIN=''; D=null; pintaLogin(); }
+(async function(){
+  if (!window.API_URL || window.API_URL.indexOf('script.google.com') < 0){
+    $('app').innerHTML = '<div class="login"><div class="marca">BODY <span>SPORT</span></div><p class="ayuda">Falta pegar la dirección de la hoja de Google en el archivo <b>config.js</b>.</p></div>';
+    return;
+  }
+  let guardado = ''; try{ guardado = localStorage.getItem('bs_pin') || ''; }catch(e){}
+  if (guardado){ PIN = guardado; try { D = await call('iniciar', BASE); pinta(); return; } catch(e){ if (/PIN/.test(e.message)) try{ localStorage.removeItem('bs_pin'); }catch(_){} } }
+  pintaLogin();
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- estructura ---------- */
+function ir(v){ vista = v; actual = null; window.scrollTo(0,0); pinta(); }
+function pinta(){
+  const ICON = {
+    clientes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    premios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
+    promos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>'
+  };
+  const pestana = (id, txt) => `<button class="tab ${vista===id || (id==='clientes' && (vista==='ficha'||vista==='form')) ? 'on':''}" onclick="ir('${id}')">${ICON[id]}${txt}</button>`;
+  $('app').innerHTML = `
+    <header>
+      <div class="top"><div class="marca">BODY <span>SPORT</span></div>
+        <div style="display:flex;gap:8px"><button class="btn peq sec" onclick="recargar()" title="Actualizar">↻</button>
+        <button class="btn peq sec" onclick="if(confirm('¿Cerrar sesión en este dispositivo?'))salir()" title="Salir">⏻</button></div></div>
+    </header>
+    <div class="wrap" id="vista"></div>
+    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('premios','Premios')}${pestana('promos','Promociones')}</nav>`;
+  ({clientes: vClientes, ficha: vFicha, form: vForm, premios: vPremios, promos: vPromos})[vista]();
+}
+async function recargar(){ D = await call('iniciar'); if (vista==='ficha') comprasActual = await call('verCompras', actual); pinta(); toast('Datos actualizados'); }
+
+/* ---------- CLIENTES ---------- */
+function vClientes(){
+  const n = { todos: D.clientes.length, inactivos: D.clientes.filter(inactivo).length, cumple: D.clientes.filter(cumpleMes).length };
+  $('vista').innerHTML = `
+    <div style="margin-top:14px"><input id="busca" placeholder="🔍 Buscar por teléfono o nombre" value="${esc(busqueda)}"></div>
+    <div class="chips">
+      <button class="chip ${filtro==='todos'?'on':''}" onclick="filtro='todos';vClientes()">Todos (${n.todos})</button>
+      <button class="chip ${filtro==='inactivos'?'on':''}" onclick="filtro='inactivos';vClientes()">+${D.config.diasInactivo} días sin venir (${n.inactivos})</button>
+      <button class="chip ${filtro==='cumple'?'on':''}" onclick="filtro='cumple';vClientes()">🎂 Cumpleaños del mes (${n.cumple})</button>
+    </div>
+    <div id="lista"></div>
+    <button class="btn fab" onclick="nuevo()" title="Nuevo cliente">+</button>`;
+  $('busca').addEventListener('input', e => { busqueda = e.target.value; pintaLista(); });
+  pintaLista();
+}
+function pintaLista(){
+  const q = busqueda.trim().toLowerCase(), qd = q.replace(/\D/g,'');
+  let l = D.clientes.filter(c =>
+    (!q || c.nombre.toLowerCase().includes(q) || (qd.length>=3 && telNorm(c.telefono).includes(qd))) &&
+    (filtro==='todos' || (filtro==='inactivos' && inactivo(c)) || (filtro==='cumple' && cumpleMes(c))));
+  l.sort(filtro==='inactivos' ? (a,b)=>b.dias-a.dias : (a,b)=> (b.ultima||b.alta).localeCompare(a.ultima||a.alta));
+  if (!l.length){
+    $('lista').innerHTML = `<div class="vacio">${D.clientes.length ? 'No hay clientes con ese filtro.' : 'Aún no hay clientes. Pulsa <b>+</b> para dar de alta el primero.'}
+      ${qd.length>=9 ? `<br><br><button class="btn" onclick="nuevo('${esc(q)}')">Dar de alta ${esc(q)}</button>`:''}</div>`;
+    return;
+  }
+  $('lista').innerHTML = l.map(c => `
+    <div class="fila" onclick="abrir('${c.id}')">
+      <div class="avatar">${esc(inicial(c.nombre))}</div>
+      <div class="crece"><div class="nom">${esc(c.nombre)}</div>
+        <div class="sub">${esc(telVer(c.telefono))} · ${c.sellos} sello(s) ${inactivo(c) ? `<span class="tag">${c.dias} días</span>`:''} ${cumpleMes(c)?'🎂':''}</div></div>
+      <div class="der"><b>${euros(c.total)}</b>${c.ultima ? fecha(c.ultima) : 'sin compras'}</div>
+    </div>`).join('');
+}
+
+/* ---------- FICHA ---------- */
+async function abrir(id){
+  actual = id; vista = 'ficha'; comprasActual = [];
+  pinta(); window.scrollTo(0,0);
+  comprasActual = await call('verCompras', id);
+  if (vista==='ficha' && actual===id) vFicha();
+}
+function vFicha(){
+  const c = cliente(actual);
+  if (!c){ ir('clientes'); return; }
+  const media = c.compras ? c.total / c.compras : 0;
+  $('vista').innerHTML = `
+    <button class="volver" onclick="ir('clientes')">← Clientes</button>
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="avatar" style="width:52px;height:52px;font-size:22px">${esc(inicial(c.nombre))}</div>
+        <div class="crece"><div class="nom" style="font-size:20px">${esc(c.nombre)}</div>
+          <div class="sub">${esc(telVer(c.telefono))}${c.email ? ' · '+esc(c.email):''}</div>
+          <div class="sub">${c.nacimiento ? '🎂 '+fecha(c.nacimiento+'T12:00:00')+' · ':''}${c.consentimiento ? '<span class="tag v">Acepta promociones</span>' : '<span class="tag">Sin permiso de promociones</span>'}</div></div>
+        <button class="btn peq sec" onclick="editar()">Editar</button>
+      </div>
+      ${c.notas ? `<div class="ayuda" style="margin-top:10px">📝 ${esc(c.notas)}</div>`:''}
+      <div class="stats">
+        <div class="stat"><b>${euros(c.total)}</b><span>Total gastado</span></div>
+        <div class="stat"><b>${c.compras}</b><span>Compras</span></div>
+        <div class="stat"><b>${euros(media)}</b><span>Ticket medio</span></div>
+        <div class="stat"><b>${c.ultima ? c.dias+' d' : '—'}</b><span>${c.ultima ? 'Desde la última' : 'Sin compras'}</span></div>
+      </div>
+      <div class="premio-sig"><small>Sellos: ${c.sellos} · Próxima compra de más de ${D.config.minima} € →</small><div>🎁 ${esc(c.siguiente)}</div></div>
+    </div>
+
+    <div class="card">
+      <label style="margin-top:0">Registrar compra (€)</label>
+      <div class="compra">
+        <input id="importe" type="text" inputmode="decimal" placeholder="0,00">
+        <button class="btn" onclick="comprar()">Guardar</button>
+      </div>
+      <div class="ayuda">Si supera ${D.config.minima} € se pone el sello y te indica el premio a entregar.</div>
+    </div>
+
+    <div class="card">
+      <div class="acciones">
+        <button class="btn wa" onclick="abrirWA(cliente(actual), textoTarjeta(cliente(actual)))">WhatsApp: tarjeta</button>
+        <button class="btn wa" onclick="abrirWA(cliente(actual), textoRecordatorio(cliente(actual)))">WhatsApp: te echamos de menos</button>
+        <button class="btn sec" onclick="tarjetaCorreo()" ${c.email?'':'disabled'}>📧 Tarjeta por correo</button>
+        <button class="btn sec" onclick="copiar(enlace(cliente(actual)))">🔗 Copiar enlace</button>
+      </div>
+      <a class="btn sec full" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="${esc(enlace(c))}" target="_blank">👀 Ver su tarjeta</a>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Historial de compras</h2>
+      ${!comprasActual.length ? `<div class="vacio">${c.compras ? 'Cargando…' : 'Todavía no hay compras.'}</div>` :
+        comprasActual.map((k,i) => `
+          <div class="hist">
+            <div><b>${euros(k.importe)}</b><div class="sub">${fecha(k.fecha)}</div></div>
+            <div style="text-align:right">
+              ${k.sello ? `<span class="tag n">Sello ${k.numSello} · ${esc(k.premio)}</span>` : '<span class="sub">Sin sello</span>'}
+              ${i===0 ? `<div><button class="btn peq sec" style="margin-top:6px" onclick="anular('${k.id}')">Anular</button></div>`:''}
+            </div>
+          </div>`).join('')}
+    </div>`;
+  $('importe').addEventListener('keydown', e => { if(e.key==='Enter') comprar(); });
+}
+async function comprar(){
+  const v = $('importe').value.trim();
+  if (!v){ toast('Escribe el importe'); return; }
+  const r = await call('registrarCompra', actual, v);
+  D = r.paquete;
+  comprasActual = await call('verCompras', actual);
+  vFicha();
+  const c = cliente(actual);
+  modal(r.sello ? `
+      <div style="font-size:42px">🎉</div>
+      <div class="sub">Compra de ${euros(r.importe)} · Sello nº ${r.numSello}</div>
+      <div style="margin-top:12px">Entrégale ahora:</div>
+      <div class="grande">${esc(r.premio)}</div>
+      <button class="btn wa full" onclick="abrirWA(cliente(actual), textoTarjeta(cliente(actual)));cerrarModal()">Enviarle su tarjeta por WhatsApp</button>
+      <button class="btn sec full" style="margin-top:8px" onclick="cerrarModal()">Cerrar</button>` : `
+      <div style="font-size:42px">🧾</div>
+      <div class="grande" style="font-size:22px">Compra guardada: ${euros(r.importe)}</div>
+      <div class="sub">No supera ${D.config.minima} €, así que no lleva sello.<br>Su próximo premio sigue siendo: <b>${esc(c.siguiente)}</b></div>
+      <button class="btn full" style="margin-top:16px" onclick="cerrarModal()">Vale</button>`);
+}
+async function anular(id){
+  if (!confirm('¿Anular esta compra? Si tenía sello, se quita también.')) return;
+  D = await call('anularCompra', id);
+  comprasActual = await call('verCompras', actual);
+  vFicha(); toast('Compra anulada');
+}
+async function tarjetaCorreo(){
+  await call('enviarTarjetaCorreo', actual);
+  toast('Tarjeta enviada por correo');
+}
+
+/* ---------- ALTA / EDICIÓN ---------- */
+let borrador = {};
+function nuevo(tel){ borrador = { telefono: tel || '' }; vista='form'; actual=null; pinta(); }
+function editar(){ borrador = Object.assign({}, cliente(actual)); vista='form'; pinta(); }
+function vForm(){
+  const b = borrador;
+  $('vista').innerHTML = `
+    <button class="volver" onclick="${b.id ? `abrir('${b.id}')` : `ir('clientes')`}">← Volver</button>
+    <div class="card">
+      <h2 style="margin-top:0">${b.id ? 'Editar cliente' : 'Nuevo cliente'}</h2>
+      <label>Teléfono *</label><input id="f_tel" type="tel" value="${esc(b.telefono)}" placeholder="600 123 456">
+      <label>Nombre y apellidos *</label><input id="f_nom" value="${esc(b.nombre)}">
+      <label>Correo electrónico</label><input id="f_mail" type="email" value="${esc(b.email)}">
+      <label>Fecha de nacimiento</label><input id="f_nac" type="date" value="${esc(b.nacimiento)}">
+      <label>Notas</label><textarea id="f_not" rows="2">${esc(b.notas)}</textarea>
+      <label class="chk"><input id="f_ok" type="checkbox" ${b.consentimiento?'checked':''}>
+        <span>El cliente acepta recibir ofertas y promociones de ${esc(D.config.negocio)} por WhatsApp y correo electrónico, y el tratamiento de sus datos para este fin. Puede darse de baja cuando quiera.</span></label>
+      <button class="btn full" style="margin-top:18px" onclick="guardar()">Guardar</button>
+    </div>`;
+  if (!b.id) $('f_tel').focus();
+}
+async function guardar(){
+  const d = { id: borrador.id || '', telefono: $('f_tel').value, nombre: $('f_nom').value, email: $('f_mail').value,
+              nacimiento: $('f_nac').value, notas: $('f_not').value, consentimiento: $('f_ok').checked };
+  const r = await call('guardarCliente', d);
+  D = r.paquete; toast('Cliente guardado'); abrir(r.id);
+}
+
+/* ---------- PREMIOS ---------- */
+function vPremios(){
+  if (!premiosEd.length) premiosEd = D.premios.slice();
+  const alcanzados = i => D.clientes.filter(c => c.sellos >= i+1).length;
+  $('vista').innerHTML = `
+    <div class="card">
+      <h2 style="margin-top:0">Lista de premios</h2>
+      <div class="ayuda">Un premio por sello, en este orden. Puedes añadir, cambiar o reordenar los siguientes: los premios que un cliente ya ha conseguido quedan guardados en su historial tal cual y no cambian.</div>
+      <div id="ed"></div>
+      <button class="btn sec full" style="margin-top:8px" onclick="premiosEd.push('');vPremios();setTimeout(()=>{const ins=document.querySelectorAll('#ed input');ins[ins.length-1].focus()},50)">+ Añadir premio</button>
+      <button class="btn full" style="margin-top:10px" onclick="guardaPremios()">Guardar lista</button>
+      <button class="btn sec full" style="margin-top:8px" onclick="premiosEd=D.premios.slice();vPremios()">Descartar cambios</button>
+    </div>`;
+  $('ed').innerHTML = premiosEd.map((p,i) => `
+    <div class="premio-ed">
+      <div class="num">${i+1}</div>
+      <input value="${esc(p)}" oninput="premiosEd[${i}]=this.value">
+      <div class="cnt">${alcanzados(i)} ya lo tienen</div>
+      <button onclick="mueve(${i},-1)">↑</button><button onclick="mueve(${i},1)">↓</button>
+      <button onclick="premiosEd.splice(${i},1);vPremios()">✕</button>
+    </div>`).join('');
+}
+function mueve(i, d){ const j=i+d; if(j<0||j>=premiosEd.length) return; [premiosEd[i],premiosEd[j]]=[premiosEd[j],premiosEd[i]]; vPremios(); }
+async function guardaPremios(){ D = await call('guardarPremios', premiosEd); premiosEd = D.premios.slice(); vPremios(); toast('Premios guardados'); }
+
+/* ---------- PROMOCIONES ---------- */
+function destinatarios(){
+  return D.clientes.filter(c => c.consentimiento && (
+    segmento==='todos' || (segmento==='inactivos' && inactivo(c)) || (segmento==='cumple' && cumpleMes(c)) ||
+    (segmento==='sinsello' && c.sellos===0)));
+}
+function vPromos(){
+  const l = destinatarios(), conMail = l.filter(c=>c.email);
+  const chip = (id, t) => `<button class="chip ${segmento===id?'on':''}" onclick="segmento='${id}';waEnviados={};vPromos()">${t}</button>`;
+  $('vista').innerHTML = `
+    <div class="card">
+      <h2 style="margin-top:0">Nueva promoción</h2>
+      <div class="ayuda">Solo aparecen los clientes que aceptaron recibir promociones.</div>
+      <div class="chips">${chip('todos','Todos')}${chip('inactivos','+'+D.config.diasInactivo+' días sin venir')}${chip('cumple','🎂 Cumpleaños del mes')}${chip('sinsello','Sin compras con sello')}</div>
+      <label>Asunto (para el correo)</label><input id="p_as" value="${esc(promo.asunto)}" placeholder="Ej.: Esta semana, 2x1 en proteína">
+      <label>Mensaje</label><textarea id="p_msg" rows="7">${esc(promo.mensaje)}</textarea>
+      <div class="ayuda">Puedes usar: <b>{nombre}</b>, <b>{enlace}</b> (su tarjeta), <b>{sellos}</b>, <b>{siguiente}</b> (su próximo premio).</div>
+      <button class="btn full" style="margin-top:14px" onclick="enviarMail()" ${conMail.length?'':'disabled'}>📧 Enviar por correo a ${conMail.length} cliente(s)</button>
+      <div class="ayuda" style="text-align:center">Gmail permite ${D.cuota} correos más hoy.</div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Enviar por WhatsApp (${l.length})</h2>
+      <div class="ayuda">Pulsa en cada cliente: se abre su chat con el mensaje ya escrito y solo tienes que darle a enviar.</div>
+      ${l.length ? l.map(c => `
+        <div class="hist ${waEnviados[c.id]?'hecho':''}">
+          <div class="crece"><b>${esc(c.nombre)}</b><div class="sub">${esc(telVer(c.telefono))}${inactivo(c)?` · <span class="tag">${c.dias} días</span>`:''}</div></div>
+          <button class="btn wa peq" onclick="waPromo('${c.id}')">${waEnviados[c.id]?'✓ Abierto':'WhatsApp'}</button>
+        </div>`).join('') : '<div class="vacio">No hay clientes en este grupo.</div>'}
+    </div>`;
+  $('p_as').addEventListener('input', e => promo.asunto = e.target.value);
+  $('p_msg').addEventListener('input', e => promo.mensaje = e.target.value);
+}
+function waPromo(id){
+  const c = cliente(id);
+  if (!promo.mensaje.trim()){ toast('Escribe el mensaje'); return; }
+  abrirWA(c, rellena(promo.mensaje, c));
+  waEnviados[id] = true; vPromos();
+}
+async function enviarMail(){
+  const l = destinatarios().filter(c=>c.email);
+  if (!promo.asunto.trim() || !promo.mensaje.trim()){ toast('Escribe asunto y mensaje'); return; }
+  if (!confirm(`¿Enviar este correo a ${l.length} cliente(s)?`)) return;
+  const r = await call('enviarCorreos', l.map(c=>c.id), promo.asunto, promo.mensaje);
+  D.cuota = r.cuota; vPromos();
+  modal(`<div style="font-size:42px">📬</div><div class="grande" style="font-size:22px">${r.enviados} correo(s) enviados</div>
+         <button class="btn full" onclick="cerrarModal()">Vale</button>`);
+}
+
+$('modal').addEventListener('click', e => { if (e.target.id==='modal') cerrarModal(); });
+</script>
+</body>
+</html>
