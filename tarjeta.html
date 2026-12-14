@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi tarjeta · Body Sport</title>
 <meta name="theme-color" content="#3d3d3d">
+<meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi tarjeta">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -40,7 +41,14 @@
   .it.ahora .t{font-weight:800;color:var(--nar)}
   .t{flex:1;font-size:16px}
   .f{font-size:12px;color:var(--gris2);text-align:right}
+  .botones{display:grid;gap:10px;margin-top:14px}
+  .btn{display:block;text-align:center;text-decoration:none;border:0;border-radius:26px;padding:13px 18px;font-weight:700;font-size:15px;cursor:pointer;background:var(--nar);color:#fff;width:100%}
+  .btn.wa{background:#25D366}
+  .btn.sec{background:#fff;color:var(--gris);border:1.5px solid var(--gris3)}
+  .caja{background:#fff;border-radius:18px;padding:16px 18px;margin-top:14px;font-size:14px;line-height:1.5}
+  .caja b{display:block;margin-bottom:2px}
   .nota{font-size:12px;color:var(--gris2);text-align:center;margin:22px 10px 0;line-height:1.5}
+  .nota.peq{margin-top:12px;font-size:11px}
   .error{background:#fff;border-radius:18px;padding:30px 20px;text-align:center}
 </style>
 </head>
@@ -54,36 +62,26 @@
 <script>
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fecha = iso => iso ? new Date(iso).toLocaleDateString('es-ES', {day:'2-digit', month:'short', year:'numeric'}) : '';
+const app = document.getElementById('app');
+const token = new URLSearchParams(location.search).get('c') || '';
 
-(async function(){
-  const app = document.getElementById('app');
-  const token = new URLSearchParams(location.search).get('c') || '';
-  let D;
-  try {
-    const r = await fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ fn: 'tarjeta', args: [token] }) });
-    D = await r.json();
-  } catch (e) {
-    app.innerHTML = '<div class="error"><h2 style="margin-top:0">Sin conexión</h2><p>No hemos podido cargar tu tarjeta. Revisa tu conexión e inténtalo de nuevo.</p><p style="font-size:11px;color:#999">' + esc(e.message || e) + '</p></div>';
-    return;
-  }
-  if (D.error){
-    app.innerHTML = '<div class="error"><h2 style="margin-top:0">Algo ha fallado</h2><p style="font-size:13px;color:#999">' + esc(D.error) + '</p></div>';
-    return;
-  }
-  if (!D.ok){
-    app.innerHTML = `<div class="error"><h2 style="margin-top:0">Tarjeta no encontrada</h2>
-      <p>Este enlace no es válido. Pídenos de nuevo tu tarjeta en ${esc(D.negocio || 'tienda')}.</p></div>`;
-    return;
-  }
+async function api(fn, ...args){
+  const r = await fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ fn, args }) });
+  return r.json();
+}
+
+function pinta(D){
   const sig = D.proximos[0];
   const total = D.conseguidos.length;
   const circulos = [];
-  for (let i = 1; i <= Math.max(total + 1, 6); i++) circulos.push(`<div class="s ${i<=total?'on':''}">${i<=total?'✓':i}</div>`);
+  for (let i = 1; i <= total + D.proximos.length; i++) circulos.push(`<div class="s ${i<=total?'on':''}">${i<=total?'✓':i}</div>`);
+  const tel = String((D.contacto && D.contacto.telefono) || '').replace(/\D/g, '');
+  const reservas = D.contacto && /^https?:\/\//i.test(D.contacto.reservas) ? D.contacto.reservas : '';
 
   app.innerHTML = `
     <div class="hola">
       <h1>¡Hola, ${esc(D.nombre)}!</h1>
-      <p>Llevas <b>${total}</b> sello${total===1?'':'s'} en tu tarjeta.</p>
+      <p>Tarjeta nº ${D.tarjeta||1} · llevas <b>${total}</b> sello${total===1?'':'s'}.</p>
     </div>
 
     <div class="sig">
@@ -101,7 +99,53 @@ const fecha = iso => iso ? new Date(iso).toLocaleDateString('es-ES', {day:'2-dig
         <div class="f">${i===0?'¡El siguiente!':''}</div></div>`).join('')}
     </div>
 
-    <div class="nota">${esc(D.nota)}</div>`;
+    ${(tel || reservas) ? `<div class="botones">
+      ${reservas ? `<a class="btn" href="${esc(reservas)}" target="_blank" rel="noopener">📅 Reservar cita</a>` : ''}
+      ${tel ? `<a class="btn wa" href="https://wa.me/${tel}" target="_blank" rel="noopener">💬 Escríbenos por WhatsApp</a>` : ''}
+    </div>` : ''}
+
+    <div class="caja">
+      <b>Promociones</b>
+      ${D.promos
+        ? 'Recibes nuestras ofertas y novedades por WhatsApp o correo. Puedes dejar de recibirlas cuando quieras.<div class="botones"><button class="btn sec" id="btnPromos">Dejar de recibir promociones</button></div>'
+        : 'No estás recibiendo promociones. Si quieres enterarte de nuestras ofertas, actívalas aquí.<div class="botones"><button class="btn sec" id="btnPromos">Quiero recibir promociones</button></div>'}
+    </div>
+
+    <div class="caja"><b>Ten tu tarjeta siempre a mano</b>
+      En el menú de tu navegador, elige <i>«Añadir a pantalla de inicio»</i> y la tendrás como una app.</div>
+
+    <div class="nota">${esc(D.nota)}</div>
+    <div class="nota peq">Responsable de tus datos: ${esc(D.negocio)}. Los usamos solo para gestionar tu tarjeta de cliente y, si lo has aceptado, para enviarte promociones. Puedes pedirnos en cualquier momento que los modifiquemos o los borremos.</div>`;
+
+  document.getElementById('btnPromos').onclick = async function(){
+    const quiere = !D.promos;
+    if (!quiere && !confirm('¿Dejar de recibir promociones?')) return;
+    this.disabled = true; this.textContent = 'Un momento…';
+    try {
+      const r = await api('promociones', token, quiere);
+      if (r && r.ok) { pinta(r); window.scrollTo(0, document.body.scrollHeight); }
+      else throw new Error();
+    } catch(e){ alert('No hemos podido guardar el cambio. Inténtalo de nuevo.'); pinta(D); }
+  };
+}
+
+(async function(){
+  let D;
+  try { D = await api('tarjeta', token); }
+  catch (e) {
+    app.innerHTML = '<div class="error"><h2 style="margin-top:0">Sin conexión</h2><p>No hemos podido cargar tu tarjeta. Revisa tu conexión e inténtalo de nuevo.</p></div>';
+    return;
+  }
+  if (D.error){
+    app.innerHTML = '<div class="error"><h2 style="margin-top:0">Algo ha fallado</h2><p style="font-size:13px;color:#999">' + esc(D.error) + '</p></div>';
+    return;
+  }
+  if (!D.ok){
+    app.innerHTML = `<div class="error"><h2 style="margin-top:0">Tarjeta no encontrada</h2>
+      <p>Este enlace no es válido. Pídenos de nuevo tu tarjeta en ${esc(D.negocio || 'tienda')}.</p></div>`;
+    return;
+  }
+  pinta(D);
 })();
 </script>
 </body>
