@@ -175,7 +175,7 @@ function cerrarModal(){ $('modal').classList.add('oculto'); }
 
 // Los errores ya se avisan con un mensaje en pantalla; así no quedan además sin atrapar
 window.addEventListener('unhandledrejection', e => e.preventDefault());
-const MUTA = ['registrarCompra','anularCompra','guardarCliente','borrarCliente','guardarPremios','guardarPedido','estadoPedidos','borrarPedido','guardarAjustes','importarClientes','enviarCorreos','enviarTarjetaCorreo'];
+const MUTA = ['registrarCompra','anularCompra','guardarCliente','borrarCliente','guardarPremios','guardarMarca','borrarMarca','guardarPedido','estadoPedidos','borrarPedido','guardarAjustes','importarClientes','enviarCorreos','enviarTarjetaCorreo'];
 let mutando = false;
 async function call(fn, ...args){
   const muta = MUTA.indexOf(fn) >= 0;
@@ -480,22 +480,55 @@ async function borrarCliente(){
 
 /* ---------- RESUMEN ---------- */
 /* ---------- Pedidos / reposición ---------- */
-let pedFiltro = 'pendiente', pedEdit = null, pedMarca = '', pedCliPre = '';
+let pedFiltro = 'pendiente', pedEdit = null, pedMarca = '', pedCliPre = '', pedMarcasAbierto = false;
 const nPorPedir = () => ((D && D.pedidos) || []).filter(x => x.estado === 'pendiente').length;
 const nombreDe = id => { const c = id && cliente(id); return c ? c.nombre : ''; };
-function textoPedido(marca, items){
-  return (marca ? `Pedido ${marca}:\n` : 'Pedido:\n') + items.map(x => `- ${x.cantidad ? x.cantidad + ' × ' : ''}${x.producto}${x.nota && !x.clienteId ? ' (' + x.nota + ')' : ''}`).join('\n');
+const normM = m => String(m || '').trim().toLowerCase();
+const famDe = m => { const x = (D.marcas || []).find(k => normM(k.marca) === normM(m)); return x ? x.familia : ''; };
+const claveGrupo = x => famDe(x.marca) || x.marca || '';
+const linea = x => `- ${x.cantidad ? x.cantidad + ' × ' : ''}${x.producto}${x.nota && !x.clienteId ? ' (' + x.nota + ')' : ''}`;
+function textoPedido(grupo, items){
+  const porMarca = {}; items.forEach(x => (porMarca[x.marca || ''] = porMarca[x.marca || ''] || []).push(x));
+  const ms = Object.keys(porMarca).sort((a,b) => !a ? 1 : !b ? -1 : a.localeCompare(b,'es'));
+  const conTitulos = ms.length > 1 || (ms[0] && normM(ms[0]) !== normM(grupo));
+  return (grupo ? `Pedido ${grupo}:\n` : 'Pedido:\n') + ms.map(m => (conTitulos && m ? `\n${m}:\n` : '') + porMarca[m].map(linea).join('\n')).join('\n');
+}
+function vMarcas(){
+  const M = (D.marcas || []).slice().sort((a,b) => (a.familia||'zzz').localeCompare(b.familia||'zzz','es') || a.marca.localeCompare(b.marca,'es'));
+  const fams = [...new Set(M.map(m => m.familia).filter(Boolean))].sort((a,b) => a.localeCompare(b,'es'));
+  return `<details class="card" ${pedMarcasAbierto ? 'open' : ''} ontoggle="pedMarcasAbierto=this.open">
+    <summary style="font-weight:800;cursor:pointer">Marcas y familias</summary>
+    <div class="ayuda" style="margin-top:8px">Crea tus marcas y asígnalas a una <b>familia</b> (por ejemplo el proveedor al que se las pides juntas, o una categoría). La lista de pedidos se agrupa por familia.</div>
+    <div style="display:flex;gap:8px;margin:10px 0">
+      <input id="m_marca" type="text" maxlength="60" placeholder="Marca (ej.: Biotech)" style="flex:1" autocomplete="off">
+      <input id="m_fam" list="m_fams" type="text" maxlength="60" placeholder="Familia" style="flex:1" autocomplete="off">
+      <datalist id="m_fams">${fams.map(f => `<option value="${esc(f)}">`).join('')}</datalist>
+      <button class="btn peq" onclick="guardaMarca()">+</button>
+    </div>
+    ${M.length ? M.map(m => `<div class="hist"><div class="crece"><b>${esc(m.marca)}</b></div>
+      <input value="${esc(m.familia)}" list="m_fams" placeholder="Sin familia" maxlength="60" style="width:46%;padding:7px 10px" onchange="cambiaFam(this, '${esc(m.marca).replace(/'/g,'&#39;')}')">
+      <button class="btn peq sec" onclick="quitaMarca('${esc(m.marca).replace(/'/g,'&#39;')}')">✕</button></div>`).join('') : '<div class="sub">Todavía no hay marcas. Se añaden solas al anotar productos, o créalas aquí.</div>'}
+  </details>`;
+}
+async function guardaMarca(){
+  const m = $('m_marca').value.trim(); if (!m){ toast('Escribe la marca'); return; }
+  setD(await call('guardarMarca', m, $('m_fam').value)); pedMarcasAbierto = true; vPedidos(); toast('Marca guardada');
+}
+async function cambiaFam(el, marca){ setD(await call('guardarMarca', marca, el.value)); pedMarcasAbierto = true; vPedidos(); toast('Familia guardada'); }
+async function quitaMarca(m){
+  if (!confirm(`¿Quitar la marca «${m}» de la lista? Los productos ya anotados no se borran.`)) return;
+  setD(await call('borrarMarca', m)); pedMarcasAbierto = true; vPedidos();
 }
 function vPedidos(){
   const P = D.pedidos || [];
   const cuenta = e => P.filter(x => x.estado === e).length;
-  const marcas = [...new Set(P.map(x => x.marca).filter(Boolean))].sort((a,b) => a.localeCompare(b,'es'));
+  const marcas = [...new Set(P.map(x => x.marca).concat((D.marcas||[]).map(k => k.marca)).filter(Boolean))].sort((a,b) => a.localeCompare(b,'es'));
   const ed = pedEdit ? P.find(x => x.id === pedEdit) : null;
   const cli = ed ? ed.clienteId : pedCliPre;
   const clientes = D.clientes.slice().sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
   const lista = P.filter(x => x.estado === pedFiltro).sort((a,b) => a.fecha < b.fecha ? 1 : -1);
   const grupos = {};
-  lista.forEach(x => (grupos[x.marca || ''] = grupos[x.marca || ''] || []).push(x));
+  lista.forEach(x => (grupos[claveGrupo(x)] = grupos[claveGrupo(x)] || []).push(x));
   const orden = Object.keys(grupos).sort((a,b) => !a ? 1 : !b ? -1 : a.localeCompare(b,'es'));
   const fch = x => fecha(pedFiltro === 'pendiente' ? x.fecha : x.fechaEstado || x.fecha);
   const principal = x => x.estado === 'pendiente' ? `<button class="btn peq" onclick="estadoPed(['${x.id}'],'pedido')">Pedido ✓</button>`
@@ -524,6 +557,7 @@ function vPedidos(){
       <button class="btn full" style="margin-top:12px" onclick="guardaPed()">${ed ? 'Guardar cambios' : 'Añadir a la lista'}</button>
       ${ed ? `<button class="btn sec full" style="margin-top:8px" onclick="pedEdit=null;vPedidos()">Cancelar</button>` : ''}
     </div>
+    ${vMarcas()}
     <div class="chips">
       <button class="chip ${pedFiltro==='pendiente'?'on':''}" onclick="pedFiltro='pendiente';vPedidos()">Por pedir (${cuenta('pendiente')})</button>
       <button class="chip ${pedFiltro==='pedido'?'on':''}" onclick="pedFiltro='pedido';vPedidos()">Pedidos (${cuenta('pedido')})</button>
@@ -532,6 +566,7 @@ function vPedidos(){
     ${!lista.length ? `<div class="card vacio">${pedFiltro==='pendiente' ? 'Nada por pedir. Cuando se acabe algo o un cliente encargue algo, anótalo arriba.' : pedFiltro==='pedido' ? 'No hay pedidos en camino.' : 'Aún no hay productos recibidos (se guardan 60 días).'}</div>` :
       orden.map(m => `<div class="card">${cab(m, grupos[m])}${grupos[m].map(x => `
         <div class="hist"><div class="crece"><b>${x.cantidad ? esc(x.cantidad) + ' × ' : ''}${esc(x.producto)}</b>
+          ${famDe(x.marca) && x.marca ? `<div class="sub">🏷️ ${esc(x.marca)}</div>` : ''}
           ${x.clienteId ? `<div class="sub">👤 Encargo de ${esc(nombreDe(x.clienteId) || 'cliente')}</div>` : ''}
           ${x.nota ? `<div class="sub">${esc(x.nota)}</div>` : ''}
           <div class="sub">${pedFiltro==='pendiente' ? 'Anotado' : pedFiltro==='pedido' ? 'Pedido' : 'Recibido'} el ${fch(x)}</div></div>
@@ -572,7 +607,7 @@ async function repetirPed(id){
   setD(await call('guardarPedido', { producto: x.producto, marca: x.marca, cantidad: x.cantidad, clienteId: '', nota: x.clienteId ? '' : x.nota }));
   pedFiltro = 'pendiente'; vPedidos(); toast('Añadido de nuevo a «Por pedir»');
 }
-const itemsMarca = m => (D.pedidos||[]).filter(x => x.estado === 'pendiente' && (x.marca || '') === m);
+const itemsMarca = m => (D.pedidos||[]).filter(x => x.estado === 'pendiente' && claveGrupo(x) === m);
 function copiaPed(m){ const t = textoPedido(m, itemsMarca(m)); navigator.clipboard ? navigator.clipboard.writeText(t).then(()=>toast('Lista copiada'), ()=>window.prompt('Copia la lista:', t)) : window.prompt('Copia la lista:', t); }
 function waPed(m){ window.open('https://wa.me/?text=' + encodeURIComponent(textoPedido(m, itemsMarca(m))), '_blank'); }
 function nuevoEncargo(id){ pedCliPre = id; pedEdit = null; pedFiltro = 'pendiente'; ir('pedidos'); }
