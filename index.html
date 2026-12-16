@@ -72,6 +72,13 @@
   .volver{background:none;border:0;color:var(--nar);font-weight:700;padding:14px 0 4px;cursor:pointer}
   h2{margin:16px 0 4px;font-size:20px}
   h3{margin:0 0 8px;font-size:16px}
+  .tab{position:relative}
+  .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--rojo);color:#fff;border-radius:9px;min-width:17px;height:17px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
+  .tab{font-size:10.5px}
+  .grupo-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .grupo-h h2{margin:0;font-size:18px}
+  .estado{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}
+  .estado.p{background:#fff1e8;color:var(--nar)}.estado.c{background:#e4f1fb;color:#2b6cb0}.estado.r{background:#e3f5ea;color:var(--ok)}
   .vacio{text-align:center;color:var(--gris2);padding:30px 10px}
   .premio-ed{display:flex;gap:6px;align-items:center;margin:8px 0}
   .premio-ed .num{width:28px;height:28px;border-radius:50%;background:var(--nar);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
@@ -143,7 +150,13 @@ const inicial = n => String(n || '?').trim().charAt(0).toUpperCase();
 const primerNombre = n => String(n || '').trim().split(/\s+/)[0];
 function telNorm(t){ let d = String(t||'').replace(/\D/g,''); if(d.indexOf('00')===0) d=d.slice(2); if(d.length===9) d='34'+d; return d; }
 function telVer(t){ const d = telNorm(t); return d.indexOf('34')===0 && d.length===11 ? d.slice(2).replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3') : '+'+d; }
-const setD = x => { D = x; cargadoEn = Date.now(); };
+const setD = x => { D = x; cargadoEn = Date.now(); try { badgePedidos(); } catch(e){} };
+function badgePedidos(){
+  const t = document.querySelector('.tab[onclick*="pedidos"]'); if (!t) return;
+  const n = nPorPedir(), b = t.querySelector('.badge');
+  if (!n){ if (b) b.remove(); return; }
+  if (b) b.textContent = n; else t.insertAdjacentHTML('beforeend', `<span class="badge">${n}</span>`);
+}
 const enlace = c => D.url + '?c=' + c.token;
 const cliente = id => D.clientes.find(c => c.id === id);
 const inactivo = c => c.dias >= D.config.diasInactivo;
@@ -162,7 +175,7 @@ function cerrarModal(){ $('modal').classList.add('oculto'); }
 
 // Los errores ya se avisan con un mensaje en pantalla; así no quedan además sin atrapar
 window.addEventListener('unhandledrejection', e => e.preventDefault());
-const MUTA = ['registrarCompra','anularCompra','guardarCliente','borrarCliente','guardarPremios','guardarAjustes','importarClientes','enviarCorreos','enviarTarjetaCorreo'];
+const MUTA = ['registrarCompra','anularCompra','guardarCliente','borrarCliente','guardarPremios','guardarPedido','estadoPedidos','borrarPedido','guardarAjustes','importarClientes','enviarCorreos','enviarTarjetaCorreo'];
 let mutando = false;
 async function call(fn, ...args){
   const muta = MUTA.indexOf(fn) >= 0;
@@ -251,20 +264,21 @@ const ICON = {
   clientes: SV('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
   resumen: SV('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'),
   promos: SV('<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'),
+  pedidos: SV('<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>'),
   premios: SV('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'),
   ajustes: SV('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>')
 };
 function ir(v){ vista = v; actual = null; window.scrollTo(0,0); pinta(); }
 function pinta(){
-  const pestana = (id, txt) => `<button class="tab ${vista===id || (id==='clientes' && (vista==='ficha'||vista==='form')) ? 'on':''}" onclick="ir('${id}')">${ICON[id]}${txt}</button>`;
+  const pestana = (id, txt) => `<button class="tab ${vista===id || (id==='clientes' && (vista==='ficha'||vista==='form')) ? 'on':''}" onclick="ir('${id}')">${ICON[id]}${txt}${id==='pedidos' && nPorPedir() ? `<span class="badge">${nPorPedir()}</span>` : ''}</button>`;
   $('app').innerHTML = `
     <header>
       <div class="top"><div class="marca">BODY <span>SPORT</span></div>
         <button class="btn peq sec" onclick="recargar()" title="Actualizar">↻</button></div>
     </header>
     <div class="wrap" id="vista"></div>
-    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('resumen','Resumen')}${pestana('promos','Promos')}${pestana('premios','Premios')}${pestana('ajustes','Ajustes')}</nav>`;
-  ({clientes: vClientes, ficha: vFicha, form: vForm, resumen: vResumen, promos: vPromos, premios: vPremios, ajustes: vAjustes})[vista]();
+    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('resumen','Resumen')}${pestana('promos','Promos')}${pestana('premios','Premios')}${pestana('pedidos','Pedidos')}${pestana('ajustes','Ajustes')}</nav>`;
+  ({clientes: vClientes, ficha: vFicha, form: vForm, resumen: vResumen, promos: vPromos, premios: vPremios, pedidos: vPedidos, ajustes: vAjustes})[vista]();
 }
 async function recargar(){ setD(await call('iniciar')); if (vista==='ficha') comprasActual = await call('verCompras', actual); pinta(); toast('Datos actualizados'); }
 
@@ -366,6 +380,11 @@ function vFicha(){
       </div>
     </div>
 
+    ${(() => { const enc = (D.pedidos||[]).filter(x => x.clienteId === c.id && x.estado !== 'recibido'); return `<div class="card">
+      <div class="grupo-h"><h2 style="margin:0">Encargos</h2><button class="btn peq sec" onclick="nuevoEncargo('${c.id}')">+ Anotar encargo</button></div>
+      ${enc.length ? enc.map(x => `<div class="hist"><div class="crece"><b>${x.cantidad ? esc(x.cantidad) + ' × ' : ''}${esc(x.producto)}</b>${x.marca ? `<div class="sub">${esc(x.marca)}</div>` : ''}</div><span class="estado ${x.estado==='pedido'?'c':'p'}">${x.estado==='pedido'?'Pedido':'Por pedir'}</span></div>`).join('') : '<div class="sub">Sin encargos pendientes.</div>'}
+    </div>`; })()}
+
     <div class="card">
       <h2 style="margin-top:0">Historial de compras</h2>
       ${!comprasActual.length ? `<div class="vacio">${c.compras ? 'Cargando…' : 'Todavía no hay compras.'}</div>` :
@@ -460,6 +479,104 @@ async function borrarCliente(){
 }
 
 /* ---------- RESUMEN ---------- */
+/* ---------- Pedidos / reposición ---------- */
+let pedFiltro = 'pendiente', pedEdit = null, pedMarca = '', pedCliPre = '';
+const nPorPedir = () => ((D && D.pedidos) || []).filter(x => x.estado === 'pendiente').length;
+const nombreDe = id => { const c = id && cliente(id); return c ? c.nombre : ''; };
+function textoPedido(marca, items){
+  return (marca ? `Pedido ${marca}:\n` : 'Pedido:\n') + items.map(x => `- ${x.cantidad ? x.cantidad + ' × ' : ''}${x.producto}${x.nota && !x.clienteId ? ' (' + x.nota + ')' : ''}`).join('\n');
+}
+function vPedidos(){
+  const P = D.pedidos || [];
+  const cuenta = e => P.filter(x => x.estado === e).length;
+  const marcas = [...new Set(P.map(x => x.marca).filter(Boolean))].sort((a,b) => a.localeCompare(b,'es'));
+  const ed = pedEdit ? P.find(x => x.id === pedEdit) : null;
+  const cli = ed ? ed.clienteId : pedCliPre;
+  const clientes = D.clientes.slice().sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  const lista = P.filter(x => x.estado === pedFiltro).sort((a,b) => a.fecha < b.fecha ? 1 : -1);
+  const grupos = {};
+  lista.forEach(x => (grupos[x.marca || ''] = grupos[x.marca || ''] || []).push(x));
+  const orden = Object.keys(grupos).sort((a,b) => !a ? 1 : !b ? -1 : a.localeCompare(b,'es'));
+  const fch = x => fecha(pedFiltro === 'pendiente' ? x.fecha : x.fechaEstado || x.fecha);
+  const principal = x => x.estado === 'pendiente' ? `<button class="btn peq" onclick="estadoPed(['${x.id}'],'pedido')">Pedido ✓</button>`
+    : x.estado === 'pedido' ? `<button class="btn peq" onclick="llego(['${x.id}'])">Ha llegado</button>`
+    : `<button class="btn peq sec" onclick="repetirPed('${x.id}')">Volver a pedir</button>`;
+  const cab = (m, its) => `<div class="grupo-h"><h2>${m ? esc(m) : 'Sin marca'} <span class="sub">(${its.length})</span></h2><div>
+      ${pedFiltro === 'pendiente' ? `<button class="btn peq sec" onclick="copiaPed('${esc(m).replace(/'/g,'&#39;')}')">Copiar</button> <button class="btn peq sec" onclick="waPed('${esc(m).replace(/'/g,'&#39;')}')">WhatsApp</button> <button class="btn peq" onclick="estadoPed([${its.map(x=>`'${x.id}'`)}],'pedido')">Todo pedido</button>`
+      : pedFiltro === 'pedido' ? `<button class="btn peq" onclick="llego([${its.map(x=>`'${x.id}'`)}])">Todo ha llegado</button>` : ''}</div></div>`;
+  $('vista').innerHTML = `
+    <div class="card">
+      <h2 style="margin-top:0">${ed ? 'Editar producto' : 'Anotar para el próximo pedido'}</h2>
+      <label>Producto</label>
+      <input id="p_prod" type="text" maxlength="120" placeholder="Ej.: Hierro 30 cápsulas" value="${esc(ed ? ed.producto : '')}" autocomplete="off">
+      <div style="display:flex;gap:10px">
+        <div style="flex:2"><label>Marca / proveedor</label>
+          <input id="p_marca" list="p_marcas" type="text" maxlength="60" placeholder="Ej.: Nutrimarca" value="${esc(ed ? ed.marca : pedMarca)}" autocomplete="off">
+          <datalist id="p_marcas">${marcas.map(m => `<option value="${esc(m)}">`).join('')}</datalist></div>
+        <div style="flex:1"><label>Cantidad</label>
+          <input id="p_cant" type="text" maxlength="30" placeholder="2" value="${esc(ed ? ed.cantidad : '')}" autocomplete="off"></div>
+      </div>
+      <label>Encargo de un cliente (opcional)</label>
+      <select id="p_cli"><option value="">— Es para la tienda (reponer stock) —</option>
+        ${clientes.map(c => `<option value="${c.id}" ${c.id === cli ? 'selected' : ''}>${esc(c.nombre)} · ${esc(c.telefono)}</option>`).join('')}</select>
+      <label>Nota (opcional)</label>
+      <input id="p_nota" type="text" maxlength="200" placeholder="Sabor, formato, aviso…" value="${esc(ed ? ed.nota : '')}" autocomplete="off">
+      <button class="btn full" style="margin-top:12px" onclick="guardaPed()">${ed ? 'Guardar cambios' : 'Añadir a la lista'}</button>
+      ${ed ? `<button class="btn sec full" style="margin-top:8px" onclick="pedEdit=null;vPedidos()">Cancelar</button>` : ''}
+    </div>
+    <div class="chips">
+      <button class="chip ${pedFiltro==='pendiente'?'on':''}" onclick="pedFiltro='pendiente';vPedidos()">Por pedir (${cuenta('pendiente')})</button>
+      <button class="chip ${pedFiltro==='pedido'?'on':''}" onclick="pedFiltro='pedido';vPedidos()">Pedidos (${cuenta('pedido')})</button>
+      <button class="chip ${pedFiltro==='recibido'?'on':''}" onclick="pedFiltro='recibido';vPedidos()">Recibidos (${cuenta('recibido')})</button>
+    </div>
+    ${!lista.length ? `<div class="card vacio">${pedFiltro==='pendiente' ? 'Nada por pedir. Cuando se acabe algo o un cliente encargue algo, anótalo arriba.' : pedFiltro==='pedido' ? 'No hay pedidos en camino.' : 'Aún no hay productos recibidos (se guardan 60 días).'}</div>` :
+      orden.map(m => `<div class="card">${cab(m, grupos[m])}${grupos[m].map(x => `
+        <div class="hist"><div class="crece"><b>${x.cantidad ? esc(x.cantidad) + ' × ' : ''}${esc(x.producto)}</b>
+          ${x.clienteId ? `<div class="sub">👤 Encargo de ${esc(nombreDe(x.clienteId) || 'cliente')}</div>` : ''}
+          ${x.nota ? `<div class="sub">${esc(x.nota)}</div>` : ''}
+          <div class="sub">${pedFiltro==='pendiente' ? 'Anotado' : pedFiltro==='pedido' ? 'Pedido' : 'Recibido'} el ${fch(x)}</div></div>
+          <div style="text-align:right">${principal(x)}
+            <div style="margin-top:6px"><button class="btn peq sec" onclick="editaPed('${x.id}')">✎</button> <button class="btn peq sec" onclick="borraPed('${x.id}')">✕</button></div></div>
+        </div>`).join('')}</div>`).join('')}`;
+}
+async function guardaPed(){
+  const o = { id: pedEdit || undefined, producto: $('p_prod').value, marca: $('p_marca').value, cantidad: $('p_cant').value, clienteId: $('p_cli').value, nota: $('p_nota').value };
+  if (!o.producto.trim()){ toast('Escribe el producto'); return; }
+  setD(await call('guardarPedido', o));
+  pedMarca = pedEdit ? pedMarca : o.marca.trim(); pedEdit = null; pedCliPre = ''; pedFiltro = 'pendiente';
+  vPedidos(); toast('Anotado'); window.scrollTo(0,0);
+}
+function editaPed(id){ pedEdit = id; vPedidos(); window.scrollTo(0,0); }
+async function borraPed(id){
+  if (!confirm('¿Quitar este producto de la lista?')) return;
+  setD(await call('borrarPedido', id)); vPedidos();
+}
+async function estadoPed(ids, est){ setD(await call('estadoPedidos', ids, est)); vPedidos(); toast(est==='pedido' ? 'Marcado como pedido' : 'Hecho'); }
+async function llego(ids){
+  const antes = (D.pedidos||[]).filter(x => ids.indexOf(x.id) >= 0);
+  setD(await call('estadoPedidos', ids, 'recibido'));
+  vPedidos();
+  const enc = antes.filter(x => x.clienteId && cliente(x.clienteId));
+  if (!enc.length){ toast('Recibido'); return; }
+  modal(`<h2 style="margin-top:0">📦 Avisar a los clientes</h2><div class="sub" style="margin-bottom:10px">Estos encargos ya han llegado:</div>
+    ${enc.map(x => { const c = cliente(x.clienteId); return `<div class="hist"><div class="crece"><b>${esc(c.nombre)}</b><div class="sub">${esc(x.producto)}</div></div>
+      <button class="btn wa peq" onclick="avisaPed('${x.id}')">WhatsApp</button></div>`; }).join('')}
+    <button class="btn sec full" style="margin-top:14px" onclick="cerrarModal()">Cerrar</button>`);
+}
+function avisaPed(id){
+  const x = D.pedidos.find(p => p.id === id), c = x && cliente(x.clienteId); if (!c) return;
+  abrirWA(c, `¡Hola ${primerNombre(c.nombre)}! Ya ha llegado tu pedido a ${D.config.negocio}: ${x.producto}. Cuando quieras puedes pasarte a recogerlo 💪`);
+}
+async function repetirPed(id){
+  const x = D.pedidos.find(p => p.id === id); if (!x) return;
+  setD(await call('guardarPedido', { producto: x.producto, marca: x.marca, cantidad: x.cantidad, clienteId: '', nota: x.clienteId ? '' : x.nota }));
+  pedFiltro = 'pendiente'; vPedidos(); toast('Añadido de nuevo a «Por pedir»');
+}
+const itemsMarca = m => (D.pedidos||[]).filter(x => x.estado === 'pendiente' && (x.marca || '') === m);
+function copiaPed(m){ const t = textoPedido(m, itemsMarca(m)); navigator.clipboard ? navigator.clipboard.writeText(t).then(()=>toast('Lista copiada'), ()=>window.prompt('Copia la lista:', t)) : window.prompt('Copia la lista:', t); }
+function waPed(m){ window.open('https://wa.me/?text=' + encodeURIComponent(textoPedido(m, itemsMarca(m))), '_blank'); }
+function nuevoEncargo(id){ pedCliPre = id; pedEdit = null; pedFiltro = 'pendiente'; ir('pedidos'); }
+
 function vResumen(){
   const s = D.stats;
   const maxM = Math.max(1, ...s.meses.map(m => m.importe));
@@ -468,7 +585,10 @@ function vResumen(){
   const inact = D.clientes.filter(inactivo).sort((a,b)=>b.dias-a.dias);
   const top = D.clientes.filter(c=>c.total>0).sort((a,b)=>b.total-a.total).slice(0,5);
   const fila = (c, der) => `<div class="hist"><div class="crece" onclick="abrir('${c.id}')" style="cursor:pointer"><b>${esc(c.nombre)}</b><div class="sub">${esc(telVer(c.telefono))}</div></div>${der}</div>`;
+  const PP = D.pedidos || [], porPedir = PP.filter(x => x.estado === 'pendiente'), camino = PP.filter(x => x.estado === 'pedido');
+  const avisoPed = (porPedir.length || camino.length) ? `<div class="aviso" onclick="ir('pedidos')" style="cursor:pointer">🛒 <b>${porPedir.length}</b> producto(s) por pedir${porPedir.filter(x=>x.clienteId).length ? ` (${porPedir.filter(x=>x.clienteId).length} de clientes)` : ''}${camino.length ? ` · ${camino.length} en camino` : ''} → ver lista</div>` : '';
   $('vista').innerHTML = `
+    ${avisoPed}
     <div class="card">
       <div class="grid2">
         <div class="stat"><b>${euros(s.hoy.importe)}</b><span>Hoy · ${s.hoy.compras} compra(s)</span></div>
