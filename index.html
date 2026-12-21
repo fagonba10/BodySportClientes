@@ -177,7 +177,7 @@ function cerrarModal(){ $('modal').classList.add('oculto'); }
 
 // Los errores ya se avisan con un mensaje en pantalla; así no quedan además sin atrapar
 window.addEventListener('unhandledrejection', e => e.preventDefault());
-const MUTA = ['registrarCompra','anularCompra','guardarCliente','borrarCliente','guardarPremios','guardarMarca','borrarMarca','guardarPedido','estadoPedidos','borrarPedido','guardarAjustes','importarClientes','enviarCorreos','enviarTarjetaCorreo'];
+const MUTA = ['registrarCompra','anularCompra','guardarCliente','borrarCliente','guardarPremios','guardarCobro','pagoCobro','borrarCobro','importarCobros','guardarMarca','borrarMarca','guardarPedido','estadoPedidos','borrarPedido','guardarAjustes','importarClientes','enviarCorreos','enviarTarjetaCorreo'];
 let mutando = false;
 async function call(fn, ...args){
   const muta = MUTA.indexOf(fn) >= 0;
@@ -267,6 +267,7 @@ const ICON = {
   resumen: SV('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'),
   promos: SV('<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'),
   pedidos: SV('<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>'),
+  cobros: SV('<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>'),
   premios: SV('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'),
   ajustes: SV('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>')
 };
@@ -279,8 +280,8 @@ function pinta(){
         <button class="btn peq sec" onclick="recargar()" title="Actualizar">↻</button></div>
     </header>
     <div class="wrap" id="vista"></div>
-    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('resumen','Resumen')}${pestana('promos','Promos')}${pestana('premios','Premios')}${pestana('pedidos','Pedidos')}${pestana('ajustes','Ajustes')}</nav>`;
-  ({clientes: vClientes, ficha: vFicha, form: vForm, resumen: vResumen, promos: vPromos, premios: vPremios, pedidos: vPedidos, ajustes: vAjustes})[vista]();
+    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('resumen','Resumen')}${pestana('promos','Promos')}${pestana('premios','Premios')}${pestana('pedidos','Pedidos')}${pestana('cobros','Cobros')}${pestana('ajustes','Ajustes')}</nav>`;
+  ({clientes: vClientes, ficha: vFicha, form: vForm, resumen: vResumen, promos: vPromos, premios: vPremios, pedidos: vPedidos, cobros: vCobros, ajustes: vAjustes})[vista]();
 }
 async function recargar(){ setD(await call('iniciar')); if (vista==='ficha') comprasActual = await call('verCompras', actual); pinta(); toast('Datos actualizados'); }
 
@@ -368,6 +369,8 @@ function vFicha(){
         <button class="btn" onclick="comprar()">Guardar</button>
       </div>
       <input id="notaCompra" type="text" maxlength="200" placeholder="Qué se lleva (opcional): proteína, creatina…" autocomplete="off" style="margin-top:8px">
+      <label class="chk" style="display:flex;gap:10px;align-items:center;margin:10px 0 0"><input type="checkbox" id="debe" style="width:auto" onchange="$('debeBox').style.display=this.checked?'block':'none'"> <span>Deja <b>pendiente de pago</b></span></label>
+      <div id="debeBox" style="display:none"><input id="pagadoAhora" type="text" inputmode="decimal" placeholder="Pagado ahora (€) — vacío si no ha pagado nada" style="margin-top:6px"></div>
       <div class="ayuda">Si supera ${D.config.minima} € se pone el sello y te indica el premio a entregar. La nota queda en el historial del cliente.</div>
     </div>
 
@@ -381,6 +384,9 @@ function vFicha(){
         <a class="btn sec" href="${esc(enlace(c))}" target="_blank">👀 Ver su tarjeta</a>
       </div>
     </div>
+
+    ${(() => { const cb = (D.cobros||[]).filter(x => x.clienteId === c.id && x.estado === 'pendiente'); return cb.length ? `<div class="card"><div class="grupo-h"><h2 style="margin:0">💶 Pagos pendientes</h2><button class="btn peq sec" onclick="cobBusca='';cobFiltro='pendiente';ir('cobros')">Ver</button></div>
+      ${cb.map(x => `<div class="hist"><div class="crece"><b>${euros(x.total - x.pagado)}</b><div class="sub">${esc(x.productos || 'Compra')} · ${fecha(x.fecha)}</div></div><span class="estado ${diasDesde(x.fecha) > 30 ? 'p' : 'c'}">hace ${diasDesde(x.fecha)} d</span></div>`).join('')}</div>` : ''; })()}
 
     ${(() => { const enc = (D.pedidos||[]).filter(x => x.clienteId === c.id && x.estado !== 'recibido'); return `<div class="card">
       <div class="grupo-h"><h2 style="margin:0">Encargos</h2><button class="btn peq sec" onclick="nuevoEncargo('${c.id}')">+ Anotar encargo</button></div>
@@ -405,8 +411,19 @@ function vFicha(){
 async function comprar(){
   const v = $('importe').value.trim();
   if (!v){ toast('Escribe el importe'); return; }
-  const r = await call('registrarCompra', actual, v, $('notaCompra').value);
+  const debe = $('debe') && $('debe').checked, pagadoAhora = $('pagadoAhora') ? $('pagadoAhora').value : '', notaTxt = $('notaCompra').value;
+  const r = await call('registrarCompra', actual, v, notaTxt);
   setD(r.paquete);
+  let debeTxt = '';
+  if (debe){
+    const pagado = Math.min(Number(String(pagadoAhora).replace(',', '.')) || 0, r.importe);
+    if (pagado < r.importe){
+      try {
+        setD(await call('guardarCobro', { fecha: hoyStr(), clienteId: actual, nombre: cliente(actual).nombre, total: r.importe, pagado: pagado, productos: notaTxt }));
+        debeTxt = `<div class="sub" style="margin-top:10px">💶 Anotado como pendiente de pago: <b>${euros(r.importe - pagado)}</b></div>`;
+      } catch (e) { toast('La compra se guardó, pero no se pudo anotar el pago pendiente'); }
+    }
+  }
   comprasActual = await call('verCompras', actual);
   vFicha();
   const c = cliente(actual);
@@ -415,13 +432,13 @@ async function comprar(){
       <div class="sub">Compra de ${euros(r.importe)} · Sello nº ${r.numSello}</div>
       <div style="margin-top:12px">Entrégale ahora:</div>
       <div class="grande">${esc(r.premio)}</div>
-      <div class="sub" style="margin-bottom:14px">Próximo premio: <b>${esc(c.siguiente)}</b></div>
+      <div class="sub" style="margin-bottom:14px">Próximo premio: <b>${esc(c.siguiente)}</b></div>${debeTxt}
       <button class="btn wa full" onclick="abrirWA(cliente(actual), textoTarjeta(cliente(actual)));cerrarModal()">Enviarle su tarjeta por WhatsApp</button>
       <button class="btn sec full" style="margin-top:8px" onclick="cerrarModal()">Cerrar</button>` : `
       <div style="font-size:42px">🧾</div>
       <div class="grande" style="font-size:22px">Compra guardada: ${euros(r.importe)}</div>
       <div class="sub">No supera ${D.config.minima} €, así que no lleva sello.<br>Su próximo premio sigue siendo: <b>${esc(c.siguiente)}</b></div>
-      <button class="btn full" style="margin-top:16px" onclick="cerrarModal()">Vale</button>`);
+      ${debeTxt}<button class="btn full" style="margin-top:16px" onclick="cerrarModal()">Vale</button>`);
 }
 async function anular(id){
   if (!confirm('¿Anular esta compra? Si tenía sello, se quita también.')) return;
@@ -481,6 +498,138 @@ async function borrarCliente(){
 }
 
 /* ---------- RESUMEN ---------- */
+/* ---------- Cobros (pagos pendientes) ---------- */
+const hoyStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const diasDesde = f => Math.max(0, Math.floor((Date.now() - new Date(f + 'T12:00:00').getTime()) / 86400000));
+const pendDe = x => Math.round((x.total - x.pagado) * 100) / 100;
+let cobFiltro = 'pendiente', cobEdit = null, cobBusca = '', cobCliPre = '', cobForm = false;
+function vCobros(){
+  const C = D.cobros || [];
+  const pend = C.filter(x => x.estado === 'pendiente'), cob = C.filter(x => x.estado === 'cobrado');
+  const suma = pend.reduce((t,x) => t + pendDe(x), 0), viejas = pend.filter(x => diasDesde(x.fecha) > 30).length;
+  const ed = cobEdit ? C.find(x => x.id === cobEdit) : null;
+  const cli = ed ? ed.clienteId : cobCliPre;
+  const clientes = D.clientes.slice().sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  const vend = ed ? ed.vendedor : '';
+  const vendedores = ['Fabián', 'Julio'].concat(vend && !['Fabián','Julio'].includes(vend) ? [vend] : []);
+  $('vista').innerHTML = `
+    <div class="card">
+      <div class="grid2">
+        <div class="stat"><b style="color:var(--rojo)">${euros(suma)}</b><span>Pendiente de cobrar</span></div>
+        <div class="stat"><b>${pend.length}</b><span>${viejas ? viejas + ' con más de 30 días' : 'cuentas abiertas'}</span></div>
+      </div>
+    </div>
+    <details class="card" ${(cobForm || ed) ? 'open' : ''} ontoggle="cobForm=this.open"><summary style="font-weight:800;cursor:pointer">${ed ? 'Editar cuenta' : '➕ Anotar un pago pendiente'}</summary>
+      <label>Cliente con ficha (opcional)</label>
+      <select id="c_cli" onchange="cobCliCambia()"><option value="">— Sin ficha / otro —</option>
+        ${clientes.map(c => `<option value="${c.id}" ${c.id === cli ? 'selected' : ''}>${esc(c.nombre)} · ${esc(c.telefono)}</option>`).join('')}</select>
+      <label>Nombre</label>
+      <input id="c_nombre" type="text" maxlength="80" placeholder="Nombre del cliente" value="${esc(ed ? ed.nombre : (cli ? nombreDe(cli) : ''))}" autocomplete="off">
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label>Total a pagar (€)</label><input id="c_total" type="text" inputmode="decimal" placeholder="0" value="${ed ? String(ed.total).replace('.', ',') : ''}"></div>
+        <div style="flex:1"><label>Ya pagado (€)</label><input id="c_pag" type="text" inputmode="decimal" placeholder="0" value="${ed && ed.pagado ? String(ed.pagado).replace('.', ',') : ''}"></div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label>Fecha de la compra</label><input id="c_fecha" type="date" value="${ed ? ed.fecha : hoyStr()}"></div>
+        <div style="flex:1"><label>Vendedor</label><select id="c_vend"><option value="">—</option>${vendedores.map(v => `<option ${v === vend ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+      </div>
+      <label>Productos</label>
+      <input id="c_prod" type="text" maxlength="300" placeholder="Ej.: pure whey + creatina" value="${esc(ed ? ed.productos : '')}" autocomplete="off">
+      <label>Nota (opcional)</label>
+      <input id="c_nota" type="text" maxlength="200" placeholder="Pagará a final de mes…" value="${esc(ed ? ed.nota : '')}" autocomplete="off">
+      <button class="btn full" style="margin-top:12px" onclick="guardaCobro()">${ed ? 'Guardar cambios' : 'Anotar'}</button>
+      ${ed ? `<button class="btn sec full" style="margin-top:8px" onclick="cobEdit=null;vCobros()">Cancelar</button>` : ''}
+    </details>
+    <div class="chips">
+      <button class="chip ${cobFiltro==='pendiente'?'on':''}" onclick="cobFiltro='pendiente';vCobros()">Pendientes (${pend.length})</button>
+      <button class="chip ${cobFiltro==='cobrado'?'on':''}" onclick="cobFiltro='cobrado';vCobros()">Cobrados (${cob.length})</button>
+    </div>
+    <input id="c_busca" type="search" placeholder="Buscar por nombre o producto…" value="${esc(cobBusca)}" oninput="cobBusca=this.value;pintaCobros()" style="margin-bottom:10px">
+    <div id="cobLista"></div>
+    <details class="card"><summary style="font-weight:800;cursor:pointer">Importar desde Excel</summary>
+      <div class="ayuda" style="margin-top:8px">Copia las filas de tu Excel y pégalas aquí, con las columnas en este orden: <b>Cliente · Fecha de compra · Total a pagar · Pagado · Pendiente · Vendedor · Productos · Estado</b>. Solo se importan las que tienen algo pendiente; las repetidas se saltan.</div>
+      <textarea id="c_import" rows="6" placeholder="Pega aquí las filas…"></textarea>
+      <button class="btn sec full" style="margin-top:8px" onclick="importaCobros()">Importar</button>
+    </details>`;
+  pintaCobros();
+}
+function pintaCobros(){
+  const q = normM(cobBusca);
+  let L = (D.cobros || []).filter(x => x.estado === cobFiltro && (!q || normM(x.nombre + ' ' + x.productos + ' ' + x.vendedor).includes(q)));
+  L = cobFiltro === 'pendiente' ? L.sort((a,b) => a.fecha < b.fecha ? -1 : 1) : L.sort((a,b) => a.fechaEstado < b.fechaEstado ? 1 : -1);
+  $('cobLista').innerHTML = !L.length ? `<div class="card vacio">${cobFiltro === 'pendiente' ? (q ? 'Nada coincide con la búsqueda.' : 'No hay pagos pendientes. 🎉') : 'Aún no hay cuentas cobradas (se guardan 60 días).'}</div>` :
+    L.map(x => {
+      const d = diasDesde(x.fecha), c = x.clienteId ? cliente(x.clienteId) : null;
+      return `<div class="card">
+        <div class="grupo-h"><b style="font-size:17px">${esc(x.nombre)}</b>
+          ${x.estado === 'pendiente' ? `<span class="estado ${d > 90 ? 'p' : d > 30 ? 'p' : 'c'}" ${d > 90 ? 'style="background:#fde8e8;color:var(--rojo)"' : ''}>hace ${d} día${d === 1 ? '' : 's'}</span>` : `<span class="estado r">Cobrado</span>`}</div>
+        ${x.estado === 'pendiente' ? `<div style="font-size:26px;font-weight:800;color:var(--rojo)">${euros(pendDe(x))}</div>
+          <div class="sub">Total ${euros(x.total)} · pagado ${euros(x.pagado)}</div>` : `<div style="font-size:20px;font-weight:800">${euros(x.total)}</div><div class="sub">Cobrado el ${fecha(x.fechaEstado)}</div>`}
+        <div class="sub" style="margin-top:4px">Compra del ${fecha(x.fecha)}${x.vendedor ? ' · ' + esc(x.vendedor) : ''}</div>
+        ${x.productos ? `<div style="margin-top:4px">${esc(x.productos)}</div>` : ''}
+        ${x.nota ? `<div class="sub">${esc(x.nota)}</div>` : ''}
+        ${x.pagos && x.pagos.length > 1 ? `<div class="sub" style="margin-top:4px">Pagos: ${x.pagos.map(p => fecha(p.f) + ' ' + euros(p.i)).join(' · ')}</div>` : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          ${x.estado === 'pendiente' ? `<button class="btn peq" onclick="pagarCobro('${x.id}')">Anotar pago</button>
+            ${c ? `<button class="btn wa peq" onclick="avisaCobro('${x.id}')">Recordar por WhatsApp</button>` : ''}
+            <button class="btn peq sec" onclick="editaCobro('${x.id}')">✎</button>` : ''}
+          <button class="btn peq sec" onclick="borraCobro('${x.id}')">✕ Borrar</button>
+        </div></div>`;
+    }).join('');
+}
+function cobCliCambia(){ const id = $('c_cli').value; if (id && !$('c_nombre').value.trim()) $('c_nombre').value = nombreDe(id); }
+async function guardaCobro(){
+  const o = { id: cobEdit || undefined, clienteId: $('c_cli').value, nombre: $('c_nombre').value, total: $('c_total').value, pagado: $('c_pag').value,
+    fecha: $('c_fecha').value, vendedor: $('c_vend').value, productos: $('c_prod').value, nota: $('c_nota').value };
+  if (!o.nombre.trim() && !o.clienteId){ toast('Escribe el nombre'); return; }
+  if (!String(o.total).trim()){ toast('Escribe lo que tiene que pagar'); return; }
+  setD(await call('guardarCobro', o)); cobEdit = null; cobCliPre = ''; cobForm = false; cobFiltro = 'pendiente'; vCobros(); toast('Anotado'); window.scrollTo(0,0);
+}
+function editaCobro(id){ cobEdit = id; vCobros(); window.scrollTo(0,0); }
+async function borraCobro(id){
+  const x = D.cobros.find(k => k.id === id); if (!x) return;
+  if (!confirm(x.estado === 'pendiente' ? `¿Borrar la cuenta de ${x.nombre} (${euros(pendDe(x))} pendientes)? Se pierde el registro.` : '¿Borrar esta cuenta cobrada?')) return;
+  setD(await call('borrarCobro', id)); vCobros();
+}
+function pagarCobro(id){
+  const x = D.cobros.find(k => k.id === id); if (!x) return;
+  modal(`<h2 style="margin-top:0">Pago de ${esc(x.nombre)}</h2>
+    <div class="sub" style="margin-bottom:8px">Debe <b>${euros(pendDe(x))}</b></div>
+    <label>Importe que paga ahora (€)</label>
+    <input id="pagoImp" type="text" inputmode="decimal" value="${String(pendDe(x)).replace('.', ',')}">
+    <button class="btn full" style="margin-top:12px" onclick="registraPago('${x.id}')">Registrar pago</button>
+    <button class="btn sec full" style="margin-top:8px" onclick="cerrarModal()">Cancelar</button>`);
+  setTimeout(() => { const i = $('pagoImp'); if (i){ i.focus(); i.select(); } }, 50);
+}
+async function registraPago(id){
+  const v = $('pagoImp').value; if (!String(v).trim()){ toast('Escribe el importe'); return; }
+  const antes = D.cobros.find(k => k.id === id);
+  setD(await call('pagoCobro', id, v)); cerrarModal(); vCobros();
+  const ya = D.cobros.find(k => k.id === id);
+  toast(ya && ya.estado === 'cobrado' ? `¡Cobrado! ${antes ? antes.nombre : ''} no debe nada` : `Pago anotado. Quedan ${euros(pendDe(ya))}`);
+}
+function avisaCobro(id){
+  const x = D.cobros.find(k => k.id === id), c = x && cliente(x.clienteId); if (!c) return;
+  const t = D.config.msg.cobro.replace(/\{nombre\}/g, primerNombre(c.nombre)).replace(/\{negocio\}/g, D.config.negocio)
+    .replace(/\{pendiente\}/g, euros(pendDe(x))).replace(/\{fecha\}/g, fecha(x.fecha)).replace(/\{productos\}/g, x.productos ? ' (' + x.productos + ')' : '');
+  abrirWA(c, t);
+}
+const numES = v => { const n = Number(String(v || '').replace(/[€\s]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+function fechaES(v){
+  const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (m){ const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim()) ? String(v).trim() : '';
+}
+async function importaCobros(){
+  const filas = $('c_import').value.split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length >= 3 && c[0].trim())
+    .map(c => ({ nombre: c[0], fecha: fechaES(c[1]), total: numES(c[2]), pagado: numES(c[3]), vendedor: (c[5] || '').trim().replace(/^./, m => m.toUpperCase()), productos: c[6] || '', pend: c[4] === undefined || c[4] === '' ? null : numES(c[4]), estado: (c[7] || '').trim().toLowerCase() }))
+    .filter(f => f.total > 0 && f.total > f.pagado && (f.pend === null || f.pend > 0) && f.estado !== 'pagado' && f.estado !== 'cobrado');
+  if (!filas.length){ toast('No encuentro filas con pagos pendientes. Copia también las columnas con tabuladores.'); return; }
+  const r = await call('importarCobros', filas.map(f => ({ nombre: f.nombre, fecha: f.fecha, total: f.total, pagado: f.pagado, vendedor: f.vendedor, productos: f.productos })));
+  setD(r.paquete); cobFiltro = 'pendiente'; vCobros();
+  toast(`Importadas ${r.creados}${r.repetidos ? ' · ' + r.repetidos + ' repetidas' : ''}${r.invalidos ? ' · ' + r.invalidos + ' no válidas' : ''}`);
+}
+
 /* ---------- Pedidos / reposición ---------- */
 const pedCerrados = new Set();
 let pedFiltro = 'pendiente', pedEdit = null, pedMarca = '', pedCliPre = '', pedMarcasAbierto = false;
@@ -640,8 +789,10 @@ function vResumen(){
   const fila = (c, der) => `<div class="hist"><div class="crece" onclick="abrir('${c.id}')" style="cursor:pointer"><b>${esc(c.nombre)}</b><div class="sub">${esc(telVer(c.telefono))}</div></div>${der}</div>`;
   const PP = D.pedidos || [], porPedir = PP.filter(x => x.estado === 'pendiente'), camino = PP.filter(x => x.estado === 'pedido');
   const avisoPed = (porPedir.length || camino.length) ? `<div class="aviso" onclick="ir('pedidos')" style="cursor:pointer">🛒 <b>${porPedir.length}</b> producto(s) por pedir${porPedir.filter(x=>x.clienteId).length ? ` (${porPedir.filter(x=>x.clienteId).length} de clientes)` : ''}${camino.length ? ` · ${camino.length} en camino` : ''} → ver lista</div>` : '';
+  const CP = (D.cobros || []).filter(x => x.estado === 'pendiente'), sumaCP = CP.reduce((t,x) => t + x.total - x.pagado, 0);
+  const avisoCob = CP.length ? `<div class="aviso" onclick="ir('cobros')" style="cursor:pointer">💶 <b>${euros(sumaCP)}</b> pendiente de cobro en ${CP.length} cuenta(s) → ver</div>` : '';
   $('vista').innerHTML = `
-    ${avisoPed}
+    ${avisoPed}${avisoCob}
     <div class="card">
       <div class="grid2">
         <div class="stat"><b>${euros(s.hoy.importe)}</b><span>Hoy · ${s.hoy.compras} compra(s)</span></div>
@@ -778,6 +929,7 @@ function vAjustes(){
       <label>Enviar su tarjeta</label><textarea id="a_m1" rows="5">${esc(c.msg.tarjeta)}</textarea>
       <label>Te echamos de menos</label><textarea id="a_m2" rows="5">${esc(c.msg.recordatorio)}</textarea>
       <label>Felicitar el cumpleaños</label><textarea id="a_m3" rows="5">${esc(c.msg.cumple)}</textarea>
+      <label>Recordar un pago pendiente <span class="sub">(también: {pendiente} {fecha} {productos})</span></label><textarea id="a_m4" rows="5">${esc(c.msg.cobro)}</textarea>
     </div></details>
 
     <details><summary>Aviso semanal por correo</summary><div class="dentro">
@@ -819,7 +971,7 @@ async function guardaAjustes(){
   const a = {
     negocio: $('a_neg').value, minima: $('a_min').value, diasInactivo: $('a_dias').value, nota: $('a_nota').value,
     telNegocio: $('a_tel').value, reservas: $('a_res').value,
-    msgTarjeta: $('a_m1').value, msgRecordatorio: $('a_m2').value, msgCumple: $('a_m3').value,
+    msgTarjeta: $('a_m1').value, msgRecordatorio: $('a_m2').value, msgCumple: $('a_m3').value, msgCobro: $('a_m4').value,
     resumen: $('a_res_on').checked, resumenEmail: $('a_res_mail').value, nuevoPin: p1
   };
   setD(await call('guardarAjustes', a));
