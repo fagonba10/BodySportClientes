@@ -280,7 +280,7 @@ function pinta(){
         <button class="btn peq sec" onclick="recargar()" title="Actualizar">↻</button></div>
     </header>
     <div class="wrap" id="vista"></div>
-    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('resumen','Resumen')}${pestana('promos','Promos')}${pestana('premios','Premios')}${pestana('pedidos','Pedidos')}${pestana('cobros','Cobros')}${pestana('ajustes','Ajustes')}</nav>`;
+    <nav class="tabs">${pestana('clientes','Clientes')}${pestana('resumen','Resumen')}${pestana('promos','Promos')}${pestana('premios','Premios')}${pestana('pedidos','Pedidos')}${pestana('cobros','Pendientes')}${pestana('ajustes','Ajustes')}</nav>`;
   ({clientes: vClientes, ficha: vFicha, form: vForm, resumen: vResumen, promos: vPromos, premios: vPremios, pedidos: vPedidos, cobros: vCobros, ajustes: vAjustes})[vista]();
 }
 async function recargar(){ setD(await call('iniciar')); if (vista==='ficha') comprasActual = await call('verCompras', actual); pinta(); toast('Datos actualizados'); }
