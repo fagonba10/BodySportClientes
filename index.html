@@ -386,7 +386,7 @@ function vFicha(){
     </div>
 
     ${(() => { const cb = (D.cobros||[]).filter(x => x.clienteId === c.id && x.estado === 'pendiente'); return cb.length ? `<div class="card"><div class="grupo-h"><h2 style="margin:0">💶 Pagos pendientes</h2><button class="btn peq sec" onclick="cobBusca='';cobFiltro='pendiente';ir('cobros')">Ver</button></div>
-      ${cb.map(x => `<div class="hist"><div class="crece"><b>${euros(x.total - x.pagado)}</b><div class="sub">${esc(x.productos || 'Compra')} · ${fecha(x.fecha)}</div></div><span class="estado ${diasDesde(x.fecha) > 30 ? 'p' : 'c'}">hace ${diasDesde(x.fecha)} d</span></div>`).join('')}</div>` : ''; })()}
+      ${cb.map(x => `<div class="hist"><div class="crece"><b>${x.total > 0 ? euros(x.total - x.pagado) : 'Por calcular'}</b><div class="sub">${esc(x.productos || 'Compra')} · ${fecha(x.fecha)}</div></div><span class="estado ${diasDesde(x.fecha) > 30 ? 'p' : 'c'}">hace ${diasDesde(x.fecha)} d</span></div>`).join('')}</div>` : ''; })()}
 
     ${(() => { const enc = (D.pedidos||[]).filter(x => x.clienteId === c.id && x.estado !== 'recibido'); return `<div class="card">
       <div class="grupo-h"><h2 style="margin:0">Encargos</h2><button class="btn peq sec" onclick="nuevoEncargo('${c.id}')">+ Anotar encargo</button></div>
@@ -526,7 +526,7 @@ function vCobros(){
       <label>Nombre</label>
       <input id="c_nombre" type="text" maxlength="80" placeholder="Nombre del cliente" value="${esc(ed ? ed.nombre : (cli ? nombreDe(cli) : ''))}" autocomplete="off">
       <div style="display:flex;gap:10px">
-        <div style="flex:1"><label>Total a pagar (€)</label><input id="c_total" type="text" inputmode="decimal" placeholder="0" value="${ed ? String(ed.total).replace('.', ',') : ''}"></div>
+        <div style="flex:1"><label>Total a pagar (€)</label><input id="c_total" type="text" inputmode="decimal" placeholder="Vacío = por calcular" value="${ed && ed.total ? String(ed.total).replace('.', ',') : ''}"></div>
         <div style="flex:1"><label>Ya pagado (€)</label><input id="c_pag" type="text" inputmode="decimal" placeholder="0" value="${ed && ed.pagado ? String(ed.pagado).replace('.', ',') : ''}"></div>
       </div>
       <div style="display:flex;gap:10px">
@@ -547,7 +547,7 @@ function vCobros(){
     <input id="c_busca" type="search" placeholder="Buscar por nombre o producto…" value="${esc(cobBusca)}" oninput="cobBusca=this.value;pintaCobros()" style="margin-bottom:10px">
     <div id="cobLista"></div>
     <details class="card"><summary style="font-weight:800;cursor:pointer">Importar desde Excel</summary>
-      <div class="ayuda" style="margin-top:8px">Copia las filas de tu Excel y pégalas aquí, con las columnas en este orden: <b>Cliente · Fecha de compra · Total a pagar · Pagado · Pendiente · Vendedor · Productos · Estado</b>. Solo se importan las que tienen algo pendiente; las repetidas se saltan.</div>
+      <div class="ayuda" style="margin-top:8px">Copia las filas de tu Excel y pégalas aquí, con las columnas en este orden: <b>Cliente · Fecha de compra · Total a pagar · Pagado · Pendiente · Vendedor · Productos · Estado</b>. Se importan las que tienen algo pendiente (también las que aún no tienen importe, que quedan «por calcular»); las repetidas se saltan.</div>
       <textarea id="c_import" rows="6" placeholder="Pega aquí las filas…"></textarea>
       <button class="btn sec full" style="margin-top:8px" onclick="importaCobros()">Importar</button>
     </details>`;
@@ -563,15 +563,16 @@ function pintaCobros(){
       return `<div class="card">
         <div class="grupo-h"><b style="font-size:17px">${esc(x.nombre)}</b>
           ${x.estado === 'pendiente' ? `<span class="estado ${d > 90 ? 'p' : d > 30 ? 'p' : 'c'}" ${d > 90 ? 'style="background:#fde8e8;color:var(--rojo)"' : ''}>hace ${d} día${d === 1 ? '' : 's'}</span>` : `<span class="estado r">Cobrado</span>`}</div>
-        ${x.estado === 'pendiente' ? `<div style="font-size:26px;font-weight:800;color:var(--rojo)">${euros(pendDe(x))}</div>
-          <div class="sub">Total ${euros(x.total)} · pagado ${euros(x.pagado)}</div>` : `<div style="font-size:20px;font-weight:800">${euros(x.total)}</div><div class="sub">Cobrado el ${fecha(x.fechaEstado)}</div>`}
+        ${x.estado === 'pendiente' ? (x.total > 0 ? `<div style="font-size:26px;font-weight:800;color:var(--rojo)">${euros(pendDe(x))}</div>
+          <div class="sub">Total ${euros(x.total)} · pagado ${euros(x.pagado)}</div>` : `<div style="font-size:22px;font-weight:800;color:#c2570c">Importe por calcular</div>
+          <div class="sub">Toca ✎ cuando lo tengas y pon el total</div>`) : `<div style="font-size:20px;font-weight:800">${euros(x.total)}</div><div class="sub">Cobrado el ${fecha(x.fechaEstado)}</div>`}
         <div class="sub" style="margin-top:4px">Compra del ${fecha(x.fecha)}${x.vendedor ? ' · ' + esc(x.vendedor) : ''}</div>
         ${x.productos ? `<div style="margin-top:4px">${esc(x.productos)}</div>` : ''}
         ${x.nota ? `<div class="sub">${esc(x.nota)}</div>` : ''}
         ${x.pagos && x.pagos.length > 1 ? `<div class="sub" style="margin-top:4px">Pagos: ${x.pagos.map(p => fecha(p.f) + ' ' + euros(p.i)).join(' · ')}</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          ${x.estado === 'pendiente' ? `<button class="btn peq" onclick="pagarCobro('${x.id}')">Anotar pago</button>
-            ${c ? `<button class="btn wa peq" onclick="avisaCobro('${x.id}')">Recordar por WhatsApp</button>` : ''}
+          ${x.estado === 'pendiente' ? (x.total > 0 ? `<button class="btn peq" onclick="pagarCobro('${x.id}')">Anotar pago</button>
+            ${c ? `<button class="btn wa peq" onclick="avisaCobro('${x.id}')">Recordar por WhatsApp</button>` : ''}` : `<button class="btn peq" onclick="editaCobro('${x.id}')">Poner importe</button>`) + `
             <button class="btn peq sec" onclick="editaCobro('${x.id}')">✎</button>` : ''}
           <button class="btn peq sec" onclick="borraCobro('${x.id}')">✕ Borrar</button>
         </div></div>`;
@@ -582,7 +583,6 @@ async function guardaCobro(){
   const o = { id: cobEdit || undefined, clienteId: $('c_cli').value, nombre: $('c_nombre').value, total: $('c_total').value, pagado: $('c_pag').value,
     fecha: $('c_fecha').value, vendedor: $('c_vend').value, productos: $('c_prod').value, nota: $('c_nota').value };
   if (!o.nombre.trim() && !o.clienteId){ toast('Escribe el nombre'); return; }
-  if (!String(o.total).trim()){ toast('Escribe lo que tiene que pagar'); return; }
   setD(await call('guardarCobro', o)); cobEdit = null; cobCliPre = ''; cobForm = false; cobFiltro = 'pendiente'; vCobros(); toast('Anotado'); window.scrollTo(0,0);
 }
 function editaCobro(id){ cobEdit = id; vCobros(); window.scrollTo(0,0); }
@@ -623,7 +623,7 @@ function fechaES(v){
 async function importaCobros(){
   const filas = $('c_import').value.split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length >= 3 && c[0].trim())
     .map(c => ({ nombre: c[0], fecha: fechaES(c[1]), total: numES(c[2]), pagado: numES(c[3]), vendedor: (c[5] || '').trim().replace(/^./, m => m.toUpperCase()), productos: c[6] || '', pend: c[4] === undefined || c[4] === '' ? null : numES(c[4]), estado: (c[7] || '').trim().toLowerCase() }))
-    .filter(f => f.total > 0 && f.total > f.pagado && (f.pend === null || f.pend > 0) && f.estado !== 'pagado' && f.estado !== 'cobrado');
+    .filter(f => f.estado !== 'pagado' && f.estado !== 'cobrado' && (f.total > 0 ? (f.total > f.pagado && (f.pend === null || f.pend > 0)) : (f.estado === 'pendiente' && !!f.productos.trim())));
   if (!filas.length){ toast('No encuentro filas con pagos pendientes. Copia también las columnas con tabuladores.'); return; }
   const r = await call('importarCobros', filas.map(f => ({ nombre: f.nombre, fecha: f.fecha, total: f.total, pagado: f.pagado, vendedor: f.vendedor, productos: f.productos })));
   setD(r.paquete); cobFiltro = 'pendiente'; vCobros();
