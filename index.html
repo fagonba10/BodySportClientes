@@ -946,7 +946,18 @@ function vAjustes(){
 
     <button class="btn full" onclick="guardaAjustes()">Guardar ajustes</button>
 
-    <details style="margin-top:20px"><summary>Datos: copia de seguridad e importar</summary><div class="dentro">
+    <details style="margin-top:20px" ${copiaAbierta ? 'open' : ''} ontoggle="copiaAbierta=this.open"><summary>Copia de seguridad automática en Drive</summary><div class="dentro">
+      ${(() => { const k = D.copias || {}; return `
+      <div class="ayuda" style="margin-top:0">Cada noche se guarda una copia de <b>toda</b> la hoja (clientes, compras, pendientes, pedidos, premios y ajustes) en la carpeta <b>Copias Body Sport</b> de tu Drive. Los domingos la copia es «semanal» y se guarda 90 días; las diarias se guardan 14 días. Si una noche falla, te llega un correo.</div>
+      <label class="chk"><input type="checkbox" ${k.activa ? 'checked' : ''} onchange="copiaAuto(this.checked)"><span>Hacer la copia automática cada noche</span></label>
+      <div class="sub" style="margin-top:8px">${k.estado && k.estado.indexOf('error') === 0 ? '⚠️ La última copia falló (' + esc(k.estado.slice(7)) + ')' : k.ultima ? '✅ Última copia: ' + esc(k.ultima) : 'Todavía no hay ninguna copia.'}</div>
+      <div class="grid2" style="margin-top:10px">
+        <button class="btn sec" onclick="copiaAhora()">Hacer copia ahora</button>
+        ${k.carpeta ? `<a class="btn sec" href="${esc(k.carpeta)}" target="_blank">Abrir carpeta</a>` : ''}
+      </div>`; })()}
+    </div></details>
+
+    <details style="margin-top:20px"><summary>Datos: descargar e importar</summary><div class="dentro">
       <div class="ayuda" style="margin-top:0">Descarga tus clientes o compras para abrirlos en Excel y tener una copia.</div>
       <div class="grid2" style="margin-top:10px">
         <button class="btn sec" onclick="bajarCsv('clientes')">⬇ Clientes</button>
@@ -997,6 +1008,14 @@ async function descargar(nombre, texto){
   } catch(e){ if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+let copiaAbierta = false;
+async function copiaAhora(){
+  try { setD(await call('copiaAhora')); toast('Copia hecha en tu Drive'); } catch(e){ toast(e.message || 'No se pudo hacer la copia'); }
+  vAjustes();
+}
+async function copiaAuto(on){
+  setD(await call('copiasAuto', !!on)); toast(on ? 'Copia automática activada' : 'Copia automática desactivada'); vAjustes();
 }
 async function bajarCsv(que){
   const r = await call('exportar');
