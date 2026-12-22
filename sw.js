@@ -1,5 +1,5 @@
 // Guarda la app en el dispositivo para que abra rápido. Los datos siempre vienen de la hoja.
-const CACHE = 'bodysport-v9';
+const CACHE = 'bodysport-v10';
 const ARCHIVOS = ['./', './index.html', './tarjeta.html', './config.js', './manifest.webmanifest', './logo-192.png', './logo-512.png', './logo-180.png', './logo-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
